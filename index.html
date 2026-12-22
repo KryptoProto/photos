@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AlyxYeen Photography</title>
+<script>if(/(^|; )tabs=./.test(document.cookie)){const s=document.createElement("script");s.src="https://dashboard.alyxyeen.com/tabs.js";document.head.append(s)}</script>
 <meta name="description" content="Candid photography by AlyxYeen: raves, portraits, landscapes and nature.">
 <meta name="theme-color" content="#0a090b">
 <meta property="og:title" content="AlyxYeen Photography">
@@ -102,6 +103,10 @@ footer a{min-height:44px;display:flex;align-items:center;text-underline-offset:4
 @media(min-width:760px){.stage img{padding:0 72px 24px}}
 @media(max-width:759px) and (hover:none){.stage button{top:auto;bottom:calc(8px + env(safe-area-inset-bottom));transform:none;height:56px}.stage img{padding-bottom:calc(68px + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* the bar above the page, when it shows: keep the front photo to one screen, and hide the bar behind the photo viewer */
+site-tabs~body .hero{height:calc(100vh - 50px);height:calc(100svh - 50px)}
+@media(max-width:860px){site-tabs~body .hero{height:calc(100vh - 62px);height:calc(100svh - 62px)}}
+site-tabs:has(~body.locked){visibility:hidden}
 </style>
 </head>
 <body>
