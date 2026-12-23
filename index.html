@@ -81,8 +81,8 @@ h1,h2{font-family:var(--title);font-weight:var(--weight);text-transform:var(--ca
 .c-link{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px;text-decoration:none;border-top:1px solid var(--line);padding:clamp(28px,5vw,56px) var(--pad)}
 .c-link h2{font-size:calc(clamp(2.9rem,8vw,6.5rem)*var(--scale))}
 .c-link span{color:var(--dim)}
-#commissions{padding-bottom:clamp(56px,8vw,100px)}
-#commissions h1{overflow-wrap:normal;font-size:calc(clamp(3.6rem,13vw,10rem)*var(--scale))}
+#com-page{padding-bottom:clamp(56px,8vw,100px)}
+#com-page h1{overflow-wrap:normal;font-size:calc(clamp(3.6rem,13vw,10rem)*var(--scale))}
 .c-intro{padding:0 var(--pad) clamp(28px,4vw,48px);max-width:calc(46ch + 2*var(--pad));font-size:1.125rem}
 .c-item{display:grid;grid-template-columns:112px minmax(0,1fr);gap:4px 18px;align-items:center;padding:16px var(--pad);border-top:1px solid var(--line)}
 .c-item:last-child{border-bottom:1px solid var(--line)}
@@ -154,7 +154,7 @@ site-tabs:has(~body.locked){visibility:hidden}
     <nav class="bar" id="bar" aria-label="Site" hidden></nav>
     <a class="account" id="account" href="edit.html" rel="nofollow" aria-label="Sign in" title="Sign in"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.6-4.4 3.8-7 8-7s7.400 2.600 8 7"/></svg></a>
   </div>
-  <main id="commissions" hidden>
+  <main id="com-page" hidden>
     <div class="gallery-head"><h1>Commissions</h1><span class="count" id="c-state"></span></div>
     <p class="c-intro" id="c-intro" data-edit="commissions"></p>
     <div id="c-items"></div>
@@ -336,7 +336,7 @@ site-tabs:has(~body.locked){visibility:hidden}
   function openGallery(g,y){
     if(current===g.id) return;
     if(current===null&&y==null) homeScroll=scrollY;
-    current=g.id; seen.wall=JSON.stringify(g); $("home").hidden=$("commissions").hidden=true; $("gallery").hidden=$("bar").hidden=false;
+    current=g.id; seen.wall=JSON.stringify(g); $("home").hidden=$("com-page").hidden=true; $("gallery").hidden=$("bar").hidden=false;
     $("g-title").textContent=g.title; $("g-count").textContent=count(g.photos.length);
     var w=$("wall"); w.textContent="";
     g.photos.forEach(function(ph,i){
@@ -367,12 +367,12 @@ site-tabs:has(~body.locked){visibility:hidden}
     var m=(PREVIEW?view:location.hash.slice(1)).match(/^([a-z0-9]+)(?:-(\d+))?$/), g=m&&find(m[1]), n=m?+m[2]:0;
     if(!g&&m&&m[1]==="commissions"&&C.commissions){
       closePhoto(); if(current===null) homeScroll=scrollY; mark("commissions");
-      $("home").hidden=$("gallery").hidden=true; $("commissions").hidden=$("bar").hidden=false; document.title="Commissions | "+baseTitle;
+      $("home").hidden=$("gallery").hidden=true; $("com-page").hidden=$("bar").hidden=false; document.title="Commissions | "+baseTitle;
       if(current!=="commissions"){current="commissions"; scrollTo(0,0)}
       return;
     }
     if(!g){
-      closePhoto(); $("gallery").hidden=$("commissions").hidden=$("bar").hidden=true; $("home").hidden=false; document.title=baseTitle;
+      closePhoto(); $("gallery").hidden=$("com-page").hidden=$("bar").hidden=true; $("home").hidden=false; document.title=baseTitle;
       if(current!==null){current=null; scrollTo(0,homeScroll)}
       return;
     }
