@@ -85,9 +85,9 @@ footer .account{width:44px;height:44px;padding:0;margin-right:-12px;display:grid
 .door>div{flex:1;padding:28px 24px 24px;display:flex;flex-direction:column;gap:24px}
 .door h1{font-size:4.5rem;line-height:.88}
 .door h1+p{margin-top:16px;white-space:pre-line;overflow-wrap:anywhere}
-.door form{display:grid;gap:10px}
-.door label{font-weight:500}
-.door input{width:100%;height:52px;padding:0 14px;border:1px solid var(--edge);border-radius:0;background:#17161a}
+.door form,dialog form{display:grid;gap:10px}
+.door label,dialog label{font-weight:500}
+.door input,dialog input{width:100%;height:52px;padding:0 14px;border:1px solid var(--edge);border-radius:0;background:#17161a}
 .door .big{margin-top:6px}
 .door .help{margin-top:auto;font-size:.9375rem;color:var(--dim)}
 .bad{color:var(--accent)}
@@ -106,3 +106,5 @@ dialog p{margin:8px 0 20px}
 dialog div{display:grid;gap:10px}
 .toast{position:fixed;z-index:9;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));translate:-50% 0;width:max-content;max-width:calc(100vw - 24px);display:flex;align-items:center;gap:16px;padding:12px 18px;background:var(--text);color:var(--bg)}
 .toast button{min-height:44px;padding:0 16px;border:0;background:var(--bg);color:var(--text);font-weight:600;white-space:nowrap}
+.held img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+dialog form p{margin:0}

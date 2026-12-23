@@ -75,7 +75,7 @@
   window.EditorBackend={
     events:{
       load:steady("/events/load"), publish:steady("/events/publish"), upload:steady("/upload"), forget:steady("/events/forget"),
-      list:steady("/admin/list",GALLERIES), save:steady("/admin/save",GALLERIES), remove:steady("/admin/delete",GALLERIES), settle:steady("/admin/request",GALLERIES), old:steady("/admin/old",GALLERIES),
+      list:steady("/admin/list",GALLERIES), save:steady("/admin/save",GALLERIES), remove:steady("/admin/delete",GALLERIES), settle:steady("/admin/request",GALLERIES), old:steady("/admin/old",GALLERIES), lock:steady("/admin/lock",GALLERIES), unlock:steady("/admin/unlock",GALLERIES),
       waiting:function(){return count||(count=call("/admin/list",{},GALLERIES).then(function(d){return d.requests.length}))}
     },
     ready:async function(){token=await Gate.token(); if(!token) await signIn(); else tabs()},

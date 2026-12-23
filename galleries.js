@@ -48,7 +48,7 @@
   /* /galleries */
   function list(all){
     document.title="Galleries"+base;
-    show(h("section",{className:"head"},h("h1",{textContent:"Galleries"}),h("p",{textContent:all.length?"Were you at one of these? Find your photos and download them free.":"Free photos from cons and events will be here after each one."})),
+    show(h("section",{className:"head"},h("h1",{textContent:"Galleries"}),h("p",{textContent:all.some(function(g){return !g.downloads})?"Were you at one of these? Find your photos and download them free.":all.length?"Were you at one of these? Find your photos.":"Free photos from cons and events will be here after each one."})),
       h("section",{className:"cards"},all.map(function(g,i){
         var c=g.photos.find(function(p){return p.p===g.cover})||g.photos[0];
         return h("a",{href:"/galleries/"+g.id},h("img",{src:src(c,"l"),alt:"",loading:i<2?"eager":"lazy"}),h("span",{},h("span",{className:"name",style:"padding:0",textContent:g.title}),h("small",{textContent:count(g.photos.length)})));
@@ -73,13 +73,19 @@
     var ask=h("button",{className:"quiet",textContent:"Is this you? Ask to remove it",onclick:askRemove}), note=h("p",{className:"note",tabIndex:-1,hidden:true});
     note.setAttribute("role","status");
     var viewer=h("section",{className:"viewer","aria-label":"Photo"},stage,h("div",{className:"side"},h("div",{className:"count"},pos,h("div",{},prev,next)),
-      h("div",{className:"acts"},down,fav,g.drive&&h("a",{className:"big",href:g.drive,target:"_blank",rel:"noopener noreferrer",textContent:"Full size on Google Drive"}),ask,note)));
+      h("div",{className:"acts"},down,fav,full,ask,note)));
+    // Downloads can be on for everyone, off, or behind a password that the server checks.
+    var mode=g.downloads||"open", unlocked=mode==="open", full=h("a",{className:"big",target:"_blank",rel:"noopener noreferrer",textContent:"Full size on Google Drive"});
+    function drive(link){full.hidden=!link; if(link) full.href=link}
+    drive(g.drive); down.hidden=mode==="off";
+    if(mode!=="open"){img.oncontextmenu=function(){return false}; main.classList.add("held")}
     var showAll=h("button",{textContent:"All photos",onclick:function(){only=false; grid()}}), showFavs=h("button",{onclick:function(){only=true; grid()}});
     var downAll=h("button",{className:"big",textContent:"Download favorites",onclick:function(){save(liked(),downAll)}});
+    downAll.hidden=mode==="off";
     var box=h("div",{className:"grid"}), none=h("p",{className:"none",textContent:"No favorites yet. Tap the heart on any photo to save it here."});
 
     show(h("section",{className:"head one"},h("div",{},h("a",{className:"back",href:"/galleries",textContent:"All galleries"}),h("h1",{textContent:g.title})),
-        h("p",{textContent:"Find yourself, save your favorites, and download them. Always free. Tag @alyxyeenphotography if you post."})),
+        h("p",{textContent:mode==="off"?"Find yourself and save your favorites. Downloads are off for this gallery.":mode==="password"?"Find yourself and save your favorites. Downloading needs the password from AlyxYeen.":"Find yourself, save your favorites, and download them. Always free. Tag @alyxyeenphotography if you post."})),
       viewer,h("section",{},h("div",{className:"tools"},h("div",{},showAll,showFavs),downAll),none,box),
       h("section",{className:"booked",style:"background:none"},h("p",{style:"margin:0",textContent:"Want photos like these at your event?"}),h("a",{className:"strong",href:"/#commissions",textContent:"See commissions"})));
 
@@ -137,6 +143,19 @@
       d.showModal();
     }
 
+    function askPassword(then){
+      var d=$("dialog"), pass=h("input",{id:"download-pass",type:"password",autocomplete:"off",autocapitalize:"none",spellcheck:false,required:true,maxLength:200}), go=h("button",{className:"big main",textContent:"Unlock downloads"}), msg=h("p",{className:"bad",hidden:true});
+      msg.setAttribute("role","alert"); d.textContent="";
+      var form=h("form",{},h("label",{htmlFor:"download-pass",textContent:"Download password"}),pass,msg,go,h("button",{type:"button",className:"big",textContent:"Cancel",onclick:function(){d.close()}}));
+      form.onsubmit=async function(e){
+        e.preventDefault(); go.disabled=true; msg.hidden=true;
+        var r=await post("/download",{id:g.id,password:pass.value}); go.disabled=false;
+        if(!r.error){unlocked=true; drive(/^https:\/\/drive\.google\.com\//.test(r.drive)?r.drive:""); d.close(); then(); return}
+        msg.textContent=refused(r,"That password isn't right."); msg.hidden=false; pass.select();
+      };
+      d.append(h("h2",{textContent:"Downloads need a password"}),h("p",{textContent:"Enter the password AlyxYeen gave you."}),form); d.showModal(); pass.focus();
+    }
+
     /* downloads: JPEG copies, because every phone and app opens those */
     async function jpeg(p){
       var r=await fetch(src(p,"l")); if(!r.ok) throw new Error("photo");
@@ -153,7 +172,8 @@
     // On phones the share sheet is the only way to save straight to the photo library.
     function shares(files){return matchMedia("(pointer:coarse)").matches&&!!navigator.canShare&&navigator.canShare({files:files})}
     async function save(list,button){
-      if(busy||!list.length) return;
+      if(busy||!list.length||mode==="off") return;
+      if(!unlocked){askPassword(function(){save(list,button)}); return}
       var label=button.textContent, files=[]; busy=true; button.disabled=true;
       try{
         for(var i=0;i<list.length;i++){button.textContent=list.length>1?"Getting "+(i+1)+" of "+list.length+"…":"Getting photo…"; files.push(await jpeg(list[i]))}
@@ -215,6 +235,11 @@
 
   /* a private gallery */
   function wait(s){return s<90?"a minute":s<5400?Math.ceil(s/60)+" minutes":Math.ceil(s/3600)+" hours"}
+  function refused(r,wrong){
+    return r.error==="wrong"?wrong+(r.triesLeft<3?" "+r.triesLeft+(r.triesLeft===1?" try":" tries")+" left.":""):
+      r.error==="locked"||r.error==="banned"?"Too many wrong tries. Try again in "+wait(r.retryAfter)+".":
+      r.error==="offline"?"Couldn't connect. Check your connection and try again.":"Something went wrong on my side. Try again in a minute.";
+  }
   function door(){
     document.title="Private gallery"+base;
     var pass=h("input",{id:"gallery-pass",type:"password",autocomplete:"off",autocapitalize:"none",spellcheck:false,required:true,maxLength:200}), go=h("button",{className:"big main",textContent:"Open gallery"}), msg=h("p",{className:"bad",hidden:true});
@@ -226,16 +251,15 @@
       e.preventDefault(); go.disabled=true; go.textContent="Opening…"; msg.hidden=true;
       var r=await post("/open",{id:id,password:pass.value});
       go.disabled=false; go.textContent="Open gallery";
-      if(!r.error&&/^https:\/\/drive\.google\.com\//.test(r.drive)){
+      if(!r.error){
+        var link=/^https:\/\/drive\.google\.com\//.test(r.drive)?r.drive:"";
         var title=h("h1",{tabIndex:-1,textContent:r.title});
-        show(h("div",{className:"door"},picture,h("div",{},h("div",{},title,h("p",{textContent:r.note||"Your photos are in a Google Drive folder. Download any you like, full size."})),
-          h("a",{className:"big main",href:r.drive,target:"_blank",rel:"noopener noreferrer",textContent:"Open your photos"}),
-          h("p",{className:"help"},"Trouble opening them? ",h("a",{href:INSTAGRAM,target:"_blank",rel:"noopener",textContent:"Message me on Instagram"})))));
+        show(h("div",{className:"door"},picture,h("div",{},h("div",{},title,h("p",{textContent:r.note||(link?"Your photos are in a Google Drive folder. Download any you like, full size.":"")}),!link&&h("p",{className:"strong",textContent:"Downloads are turned off right now."})),
+          link&&h("a",{className:"big main",href:link,target:"_blank",rel:"noopener noreferrer",textContent:"Open your photos"}),
+          h("p",{className:"help"},link?"Trouble opening them? ":"Need your photos? ",h("a",{href:INSTAGRAM,target:"_blank",rel:"noopener",textContent:"Message me on Instagram"})))));
         document.title=r.title+base; title.focus(); return;
       }
-      msg.textContent=r.error==="wrong"?"That password doesn't match this link."+(r.triesLeft<3?" "+r.triesLeft+(r.triesLeft===1?" try":" tries")+" left.":""):
-        r.error==="locked"||r.error==="banned"?"Too many wrong tries. Try again in "+wait(r.retryAfter)+".":
-        r.error==="offline"?"Couldn't connect. Check your connection and try again.":"Something went wrong on my side. Try again in a minute.";
+      msg.textContent=refused(r,"That password doesn't match this link.");
       msg.hidden=false; pass.select();
     };
   }
