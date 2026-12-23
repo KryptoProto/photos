@@ -1,0 +1,618 @@
+{
+ "name": "AlyxYeen",
+ "intro": "Overall photographer that specializes in candid photography",
+ "links": [
+  {
+   "label": "Instagram",
+   "url": "https://www.instagram.com/alyxyeenphotography"
+  },
+  {
+   "label": "X",
+   "url": "https://x.com/alyxyeenphotos"
+  }
+ ],
+ "showcase": {
+  "seconds": 6,
+  "photos": [
+   {
+    "p": "showcase/01",
+    "w": 1467,
+    "h": 2200,
+    "focus": [
+     50,
+     40
+    ]
+   },
+   {
+    "p": "showcase/02",
+    "w": 1588,
+    "h": 2200,
+    "focus": [
+     50,
+     40
+    ]
+   },
+   {
+    "p": "showcase/03",
+    "w": 1467,
+    "h": 2200,
+    "focus": [
+     50,
+     40
+    ]
+   },
+   {
+    "p": "showcase/04",
+    "w": 2200,
+    "h": 1603,
+    "focus": [
+     50,
+     40
+    ]
+   }
+  ]
+ },
+ "galleries": [
+  {
+   "id": "rave",
+   "title": "Rave",
+   "cover": "rave/24",
+   "focus": [
+    50,
+    30
+   ],
+   "photos": [
+    {
+     "p": "rave/01",
+     "w": 2200,
+     "h": 1467
+    },
+    {
+     "p": "rave/02",
+     "w": 2200,
+     "h": 1467
+    },
+    {
+     "p": "rave/03",
+     "w": 2200,
+     "h": 1467
+    },
+    {
+     "p": "rave/04",
+     "w": 2200,
+     "h": 1467
+    },
+    {
+     "p": "rave/05",
+     "w": 2200,
+     "h": 1467
+    },
+    {
+     "p": "rave/06",
+     "w": 2200,
+     "h": 1467
+    },
+    {
+     "p": "rave/07",
+     "w": 2200,
+     "h": 1467
+    },
+    {
+     "p": "rave/08",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "rave/09",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "rave/10",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "rave/11",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "rave/12",
+     "w": 2200,
+     "h": 1467
+    },
+    {
+     "p": "rave/13",
+     "w": 2200,
+     "h": 1467
+    },
+    {
+     "p": "rave/14",
+     "w": 2200,
+     "h": 1467
+    },
+    {
+     "p": "rave/15",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "rave/16",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "rave/17",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "rave/18",
+     "w": 2200,
+     "h": 1467
+    },
+    {
+     "p": "rave/19",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "rave/20",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "rave/21",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "rave/22",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "rave/23",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "rave/24",
+     "w": 2166,
+     "h": 2200
+    },
+    {
+     "p": "rave/25",
+     "w": 2200,
+     "h": 1467
+    },
+    {
+     "p": "rave/26",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "rave/27",
+     "w": 2200,
+     "h": 1467
+    },
+    {
+     "p": "rave/28",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "rave/29",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "rave/30",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "rave/31",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "rave/32",
+     "w": 2200,
+     "h": 1467
+    },
+    {
+     "p": "rave/33",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "rave/34",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "rave/35",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "rave/36",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "rave/37",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "rave/38",
+     "w": 1467,
+     "h": 2200
+    }
+   ]
+  },
+  {
+   "id": "portrait",
+   "title": "Portrait",
+   "cover": "portrait/25",
+   "focus": [
+    50,
+    45
+   ],
+   "photos": [
+    {
+     "p": "portrait/01",
+     "w": 1237,
+     "h": 2200
+    },
+    {
+     "p": "portrait/02",
+     "w": 1588,
+     "h": 2200
+    },
+    {
+     "p": "portrait/03",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "portrait/04",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "portrait/05",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "portrait/06",
+     "w": 1640,
+     "h": 2200
+    },
+    {
+     "p": "portrait/07",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "portrait/08",
+     "w": 2200,
+     "h": 1467
+    },
+    {
+     "p": "portrait/09",
+     "w": 2200,
+     "h": 2170
+    },
+    {
+     "p": "portrait/10",
+     "w": 2200,
+     "h": 1467
+    },
+    {
+     "p": "portrait/11",
+     "w": 2200,
+     "h": 1467
+    },
+    {
+     "p": "portrait/12",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "portrait/13",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "portrait/14",
+     "w": 1794,
+     "h": 2200
+    },
+    {
+     "p": "portrait/15",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "portrait/16",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "portrait/17",
+     "w": 2200,
+     "h": 1467
+    },
+    {
+     "p": "portrait/18",
+     "w": 2200,
+     "h": 1626
+    },
+    {
+     "p": "portrait/19",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "portrait/20",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "portrait/21",
+     "w": 2200,
+     "h": 1467
+    },
+    {
+     "p": "portrait/22",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "portrait/23",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "portrait/24",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "portrait/25",
+     "w": 2200,
+     "h": 1467
+    },
+    {
+     "p": "portrait/26",
+     "w": 2200,
+     "h": 1467
+    },
+    {
+     "p": "portrait/27",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "portrait/28",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "portrait/29",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "portrait/30",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "portrait/31",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "portrait/32",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "portrait/33",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "portrait/34",
+     "w": 2200,
+     "h": 1467
+    },
+    {
+     "p": "portrait/35",
+     "w": 2200,
+     "h": 1466
+    },
+    {
+     "p": "portrait/36",
+     "w": 2200,
+     "h": 1603
+    },
+    {
+     "p": "portrait/37",
+     "w": 2200,
+     "h": 1467
+    },
+    {
+     "p": "portrait/38",
+     "w": 1580,
+     "h": 2200
+    }
+   ]
+  },
+  {
+   "id": "landscape",
+   "title": "Landscape/Nature",
+   "cover": "landscape/03",
+   "focus": [
+    50,
+    50
+   ],
+   "photos": [
+    {
+     "p": "landscape/01",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "landscape/02",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "landscape/03",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "landscape/04",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "landscape/05",
+     "w": 2152,
+     "h": 2152
+    },
+    {
+     "p": "landscape/06",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "landscape/07",
+     "w": 1467,
+     "h": 2200
+    },
+    {
+     "p": "landscape/08",
+     "w": 1692,
+     "h": 2200
+    },
+    {
+     "p": "landscape/09",
+     "w": 1467,
+     "h": 2200
+    }
+   ]
+  }
+ ],
+ "style": {
+  "ground": "black",
+  "font": "tall",
+  "gap": 6,
+  "size": "medium"
+ },
+ "commissions": {
+  "open": true,
+  "intro": "Con shoots, portraits, raves and events around Salt Lake City, and at cons I'm attending.",
+  "telegram": "AlyxYeen",
+  "items": [
+   {
+    "title": "Con mini",
+    "price": "$50",
+    "details": "20 to 30 minutes\n6 edited photos",
+    "photo": {
+     "p": "portrait/02",
+     "w": 1588,
+     "h": 2200,
+     "focus": [
+      50,
+      25
+     ]
+    }
+   },
+   {
+    "title": "Con shoot",
+    "price": "$100",
+    "details": "1 hour\n15 edited photos",
+    "photo": {
+     "p": "portrait/01",
+     "w": 1237,
+     "h": 2200,
+     "focus": [
+      50,
+      20
+     ]
+    }
+   },
+   {
+    "title": "Portraits",
+    "price": "$130",
+    "details": "1 hour around Salt Lake City\n15 edited photos",
+    "photo": {
+     "p": "portrait/34",
+     "w": 2200,
+     "h": 1467,
+     "focus": [
+      42,
+      40
+     ]
+    }
+   },
+   {
+    "title": "Rave or club night",
+    "price": "$200",
+    "details": "Up to 3 hours\n40 or more edited photos",
+    "photo": {
+     "p": "rave/26",
+     "w": 1467,
+     "h": 2200,
+     "focus": [
+      60,
+      60
+     ]
+    }
+   },
+   {
+    "title": "Other events",
+    "price": "$75–125/hr",
+    "details": "2 hour minimum\nI'll quote it based on your event",
+    "photo": {
+     "p": "portrait/08",
+     "w": 2200,
+     "h": 1467,
+     "focus": [
+      40,
+      40
+     ]
+    }
+   }
+  ],
+  "extras": [
+   {
+    "label": "Each additional suiter",
+    "price": "$25"
+   },
+   {
+    "label": "Extra edited photo",
+    "price": "$8"
+   },
+   {
+    "label": "Delivery within 48 hours",
+    "price": "+50%"
+   }
+  ],
+  "terms": [
+   "A 50% deposit holds your date. The rest is due before I send the final photos.",
+   "Photos arrive within two weeks as full-size downloads.",
+   "Personal use and posting online are included. Please credit @alyxyeenphotography.",
+   "Ask me first about business or commercial use."
+  ]
+ }
+}
