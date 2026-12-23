@@ -72,13 +72,13 @@
     var fav=h("button",{className:"big fav",onclick:function(){toggle(all[at])}});
     var ask=h("button",{className:"quiet",textContent:"Is this you? Ask to remove it",onclick:askRemove}), note=h("p",{className:"note",tabIndex:-1,hidden:true});
     note.setAttribute("role","status");
-    var viewer=h("section",{className:"viewer","aria-label":"Photo"},stage,h("div",{className:"side"},h("div",{className:"count"},pos,h("div",{},prev,next)),
-      h("div",{className:"acts"},down,fav,full,ask,note)));
     // Downloads can be on for everyone, off, or behind a password that the server checks.
     var mode=g.downloads||"open", unlocked=mode==="open", full=h("a",{className:"big",target:"_blank",rel:"noopener noreferrer",textContent:"Full size on Google Drive"});
     function drive(link){full.hidden=!link; if(link) full.href=link}
     drive(g.drive); down.hidden=mode==="off";
     if(mode!=="open"){img.oncontextmenu=function(){return false}; main.classList.add("held")}
+    var viewer=h("section",{className:"viewer","aria-label":"Photo"},stage,h("div",{className:"side"},h("div",{className:"count"},pos,h("div",{},prev,next)),
+      h("div",{className:"acts"},down,fav,full,ask,note)));
     var showAll=h("button",{textContent:"All photos",onclick:function(){only=false; grid()}}), showFavs=h("button",{onclick:function(){only=true; grid()}});
     var downAll=h("button",{className:"big",textContent:"Download favorites",onclick:function(){save(liked(),downAll)}});
     downAll.hidden=mode==="off";
