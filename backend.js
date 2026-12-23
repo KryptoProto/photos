@@ -1,9 +1,9 @@
 // Connects the editor to the shared alyxyeen.com sign-in and to the service that saves the site.
 (function(){
   "use strict";
-  var GATE="https://page-gate.page-gate.workers.dev", SAVE="https://photos-editor.page-gate.workers.dev";
+  var GATE="https://page-gate.page-gate.workers.dev", SAVE="https://photos-editor.page-gate.workers.dev", GALLERIES="https://photo-galleries.page-gate.workers.dev";
   var TABS="https://dashboard.alyxyeen.com/tabs.js";
-  var token=null, box=null, waiting=null;
+  var token=null, box=null, waiting=null, count=null;
 
   function wait(s){return s<90?"a minute":s<5400?Math.ceil(s/60)+" minutes":Math.ceil(s/3600)+" hours"}
   function problem(d){
@@ -49,11 +49,11 @@
     }).catch(function(){});
   }
 
-  async function call(path,body){
-    var r=await fetch(SAVE+path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(body||{})});
+  async function call(path,body,server){
+    var r=await fetch((server||SAVE)+path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(body||{})});
     var d=await r.json().catch(function(){return {}});
     if(r.ok) return d;
-    var e=new Error(d.error||"server"); e.code=r.status===401?"auth":d.error==="conflict"?"conflict":"server";
+    var e=new Error(d.error||"server"); e.code=r.status===401?"auth":d.error==="conflict"?"conflict":"server"; e.why=d.error; e.status=d.status;
     if(e.code==="auth"){token=null; Gate.signOut()}
     throw e;
   }
@@ -63,7 +63,21 @@
     };
   }
 
+  /* for the event galleries: signs in again when needed, then carries on */
+  function steady(path,server){
+    return async function(body){
+      for(;;){
+        try{return await call(path,body,server)}catch(e){if(e.code!=="auth") throw e; await signIn("Sign in again to carry on.")}
+      }
+    };
+  }
+
   window.EditorBackend={
+    events:{
+      load:steady("/events/load"), publish:steady("/events/publish"), upload:steady("/upload"), forget:steady("/events/forget"),
+      list:steady("/admin/list",GALLERIES), save:steady("/admin/save",GALLERIES), remove:steady("/admin/delete",GALLERIES), settle:steady("/admin/request",GALLERIES), old:steady("/admin/old",GALLERIES),
+      waiting:function(){return count||(count=call("/admin/list",{},GALLERIES).then(function(d){return d.requests.length}))}
+    },
     ready:async function(){token=await Gate.token(); if(!token) await signIn(); else tabs()},
     load:async function(){
       for(;;){

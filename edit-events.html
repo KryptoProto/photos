@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Event galleries</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0a0a0b">
+<script src="https://glowup.alyxyeen.com/gate.js?v=2"></script>
+<style>
+@font-face{font-family:"League Gothic";src:url(fonts/league-gothic.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(fonts/instrument-sans.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{color-scheme:dark;--bg:#0a0a0b;--text:#f1edea;--soft:#c9c3c0;--accent:#ff9468;--line:#2b2930;--edge:#45424a;--panel:#17161a}
+*{box-sizing:border-box;min-width:0;margin:0}
+[hidden]{display:none!important}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{color:var(--text);font:400 1rem/1.45 "Instrument Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{width:min(640px,100%);margin:auto;padding:16px 20px calc(96px + env(safe-area-inset-bottom));display:grid;gap:20px}
+main>div,section{display:grid;gap:14px}
+h1{font:400 4.5rem/.88 "League Gothic",Impact,sans-serif;text-transform:uppercase;overflow-wrap:anywhere}
+h1:focus{outline:none}
+h2{font-size:1.125rem;font-weight:600;overflow-wrap:anywhere}
+a{color:var(--text);text-underline-offset:4px}
+a:hover{color:var(--accent)}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:48px;padding:0 16px;border:1px solid var(--edge);border-radius:0;background:none}
+button:hover:not(:disabled){border-color:var(--text)}
+button:disabled{opacity:.45;cursor:default}
+button.main{min-height:54px;border-color:var(--text);background:var(--text);color:var(--bg);font-weight:600}
+button.bad{color:var(--accent)}
+button.plain{padding:0;border-color:transparent;text-decoration:underline;text-underline-offset:4px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input,textarea{width:100%;min-height:50px;padding:12px 14px;border:1px solid #6b6670;border-radius:0;background:var(--panel)}
+textarea{min-height:96px;resize:vertical}
+label{display:grid;gap:6px;font-weight:500}
+.dim{color:var(--soft);font-size:.9375rem;font-weight:400;overflow-wrap:anywhere}
+.warn{padding:12px 14px;border-left:3px solid var(--accent);background:var(--panel)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.row>.grow{flex:1}
+.top{display:flex;justify-content:space-between}
+.top>*{padding:11px 0;min-height:0;border:0;color:var(--soft);text-decoration:underline;text-underline-offset:4px}
+.item{padding:20px 0;border-top:1px solid var(--line)}
+.item .info{display:flex;gap:14px;align-items:center}
+.item .info>div:nth-child(2){flex:1}
+.pic{flex:none;width:76px;height:76px;object-fit:cover;object-position:50% 25%;background:var(--panel);display:grid;place-items:center;color:var(--soft)}
+svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--edge)}
+.seg button{min-height:46px;border:0;font-weight:500}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--bg)}
+.to{display:flex;justify-content:space-between;align-items:center;width:100%;padding:0;border:0;border-top:1px solid var(--line);min-height:56px;text-align:left}
+.to b{color:var(--accent);font-weight:600}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
+.thumb{position:relative;aspect-ratio:1;min-height:0;padding:0;border:0;background:var(--panel);overflow:hidden}
+.thumb img,.ask img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb[aria-pressed=true]::after{content:"";position:absolute;inset:0;border:4px solid var(--accent);background:rgba(255,148,104,.18)}
+.tag{position:absolute;left:5px;bottom:5px;padding:1px 7px;background:rgba(10,10,11,.86);font-size:.8125rem}
+.ask{padding:20px 0;border-top:1px solid var(--line)}
+.ask img{height:auto;max-height:60vh;object-fit:contain;background:#050506}
+.ask .row button{flex:1}
+progress{width:100%;height:8px;accent-color:var(--accent)}
+#picked{position:fixed;z-index:4;left:0;right:0;bottom:0;padding:12px 20px calc(12px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--edge);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px}
+#toast{position:fixed;z-index:9;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));translate:-50% 0;width:max-content;max-width:calc(100vw - 24px);padding:12px 18px;background:var(--text);color:var(--bg)}
+dialog{margin:auto;width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:22px;border:1px solid var(--edge);background:#131215;color:var(--text)}
+dialog::backdrop{background:rgba(5,5,6,.78)}
+dialog>*{display:grid;gap:16px}
+dialog .row button{flex:1}
+</style>
+</head>
+<body>
+<main id="main"><p class="dim">Loading…</p></main>
+<div id="picked" hidden></div>
+<div id="toast" role="status" hidden></div>
+<dialog id="dialog"></dialog>
+<input type="file" id="files" accept="image/*" multiple hidden>
+<script src="backend.js?v=3"></script>
+<script>
+(function(){
+  "use strict";
+  var B=window.EditorBackend.events, SITE="https://photos.alyxyeen.com/galleries/";
+  var $=function(id){return document.getElementById(id)};
+  var E=null, sha="", P=[], R=[], old=[], open=null, picked=new Set(), fresh=new Map(), up=null, target=null;
+
+  function h(tag,props){
+    var e=document.createElement(tag), k;
+    for(k in props||{}){if(k in e) e[k]=props[k]; else e.setAttribute(k,props[k])}
+    [].slice.call(arguments,2).flat().forEach(function(c){if(c!=null&&c!==false) e.append(c)});
+    return e;
+  }
+  function btn(text,fn,cls){return h("button",{type:"button",textContent:text,className:cls||"",onclick:fn})}
+  function dim(text){return h("p",{className:"dim",textContent:text})}
+  function plural(n,w){return n+" "+w+(n===1?"":"s")}
+  function icon(d){var s=h("span"); s.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>'; return s.firstChild}
+  function out(url,text){return h("a",{href:url,target:"_blank",rel:"noopener noreferrer",textContent:text})}
+  function free(id){return E.galleries.find(function(g){return g.id===id})}
+  function secret(id){return P.find(function(g){return g.id===id})}
+  function thumb(p){return fresh.get(p.p)||"photos/"+p.p+"-s."+(p.x||"webp")}
+  function files(p){return ["s","l"].map(function(z){return "photos/"+p.p+"-"+z+"."+(p.x||"webp")})}
+  function cover(g){return g.photos.find(function(p){return p.p===g.cover})||g.photos[0]}
+  function slug(t){return t.normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40).replace(/-+$/,"")||"gallery"}
+  function drive(link){
+    var u; try{u=new URL(link.trim())}catch(e){return ""}
+    var m=u.pathname.match(/^\/drive\/(?:mobile\/)?(?:u\/\d+\/)?folders\/([A-Za-z0-9_-]{10,100})\/?$/), key=u.searchParams.get("resourcekey");
+    return u.origin==="https://drive.google.com"&&m?"https://drive.google.com/drive/folders/"+m[1]+(/^[\w-]{1,60}$/.test(key||"")?"?resourcekey="+key:""):"";
+  }
+
+  var toastTimer;
+  function toast(t,stay){clearTimeout(toastTimer); $("toast").textContent=t; $("toast").hidden=!t; if(!stay) toastTimer=setTimeout(function(){$("toast").hidden=true},5000)}
+  function ask(){
+    var d=$("dialog"); d.textContent=""; d.append(h.apply(null,["div",{}].concat([].slice.call(arguments)))); if(!d.open) d.showModal(); d.scrollTop=0; return d;
+  }
+  function close(){$("dialog").close()}
+  function cancel(text){return btn(text||"Cancel",close)}
+  function trouble(e){
+    return e&&e.code==="conflict"?"The site was changed somewhere else just now. Try again.":e&&e.why==="drive"?"That isn't a link to a Google Drive folder.":e&&e.why==="password"?"Use at least 8 characters for the password.":"That didn't save. Check your connection and try again.";
+  }
+  // Runs something that saves, with its button switched off until it's done.
+  async function work(button,label,fn){
+    var was=button.textContent; button.disabled=true; button.textContent=label;
+    try{return await fn()}catch(e){toast(trouble(e)); return null}finally{button.disabled=false; button.textContent=was}
+  }
+
+  /* saving the free galleries: the change is made again on the newest version if another device saved first */
+  var line=Promise.resolve();
+  function publish(edit,add,remove){
+    var run=async function(){
+      for(var go=0;;go++){
+        var next=JSON.parse(JSON.stringify(E)); edit(next);
+        try{sha=(await B.publish({sha:sha,events:JSON.stringify(next,null,1)+"\n",files:add||[],remove:remove||[]})).sha; E=next; return true}
+        catch(e){if(e.code!=="conflict"||go) throw e; await loadFree()}
+      }
+    };
+    var mine=line.then(run); line=mine.catch(function(){}); return mine;
+  }
+  async function loadFree(){var d=await B.load({}); sha=d.sha; E=JSON.parse(d.events)}
+  async function loadPrivate(){var d=await B.list({}); P=d.galleries; R=d.requests; old=d.old}
+  async function remember(items){if(!items.length) return; items.forEach(function(x){if(old.indexOf(x)<0) old.push(x)}); await B.old({add:items}).catch(function(){})}
+
+  function go(where){open=where; picked.clear(); draw(); scrollTo(0,0); var t=document.querySelector("h1"); if(t) t.focus({preventScroll:true})}
+  function draw(){
+    var m=$("main"), y=scrollY; m.textContent="";
+    if(open==="requests") requests(m); else if(open&&(free(open)||secret(open))) one(m); else {open=null; all(m)}
+    drawPicked(); scrollTo(0,y);
+  }
+  function title(t){return h("h1",{tabIndex:-1,textContent:t})}
+  function top(){return h("div",{className:"top"},btn("All event galleries",function(){go(null)}),open!=="requests"&&h("a",{href:"/galleries/"+open,target:"_blank",textContent:"View page"}))}
+
+  /* the list */
+  function all(m){
+    var waiting=R.filter(function(r){var g=free(r.gallery); return g&&g.photos.some(function(p){return p.p===r.photo})}).length;
+    m.append(h("div",{className:"top"},h("a",{href:"edit.html",textContent:"Back to editor"}),h("a",{href:"/galleries",target:"_blank",textContent:"View page"})),title("Event galleries"),btn("New gallery",function(){make()},"main"));
+    var rows=E.galleries.map(function(g){return item(g,true)}).concat(P.map(function(g){return item(g,false)}));
+    m.append(h("div",{style:"gap:0"},rows.length?rows:h("div",{className:"item"},dim("No galleries yet."))));
+    m.append(h("div",{style:"gap:0"},h("button",{className:"to",onclick:function(){go("requests")}},h("span",{textContent:"Photo removal requests"}),h("b",{textContent:waiting?waiting+" new":"None"})),
+      old.length>0&&h("button",{className:"to",onclick:clearHistory},h("span",{textContent:"Old copies in the site's history"}),h("b",{textContent:"Clear"}))));
+  }
+  function item(g,isFree){
+    var c=isFree&&cover(g);
+    return h("section",{className:"item"},h("div",{className:"info"},c?h("img",{className:"pic",src:thumb(c),alt:""}):h("div",{className:"pic"},icon(isFree?"M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4":"M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3")),
+      h("div",{},h("h2",{textContent:g.title}),dim(isFree?(g.photos.length?plural(g.photos.length,"photo")+", free":"No photos yet, hidden on the site"):"Paid shoot, private"),dim("/galleries/"+g.id)),
+      btn("Open",function(){go(g.id)},"plain")),who(g,isFree),h("div",{className:"row"},btn("Copy link",function(){copy(SITE+g.id,"Link copied.")})));
+  }
+  function who(g,isFree){
+    var a=btn("Free for all",function(){if(!isFree) toFree(g)}), b=btn("Password",function(){if(isFree) toPrivate(g)});
+    a.setAttribute("aria-pressed",isFree); b.setAttribute("aria-pressed",!isFree);
+    var s=h("div",{className:"seg"},a,b); s.setAttribute("role","group"); s.setAttribute("aria-label","Who can open "+g.title); return s;
+  }
+  function copy(text,said){navigator.clipboard.writeText(text).then(function(){toast(said)},function(){prompt2(text)})}
+  function prompt2(text){var i=h("textarea",{value:text,readOnly:true}); ask(h("h2",{textContent:"Copy this"}),i,h("div",{className:"row"},cancel("Done"))); i.select()}
+
+  /* fields */
+  function field(label,value,note,type){
+    var i=h(type==="area"?"textarea":"input",{value:value||""}); if(type!=="area") i.type=type||"text";
+    if(type==="url") i.placeholder="https://drive.google.com/drive/folders/…";
+    return {box:h("label",{},label,i,note&&h("span",{className:"dim",textContent:note})),input:i,get:function(){return i.value.trim()}};
+  }
+  function driveField(value,note){return field("Google Drive folder link",value,note||"Share the folder as Anyone with the link, Viewer. Use one folder per shoot.","url")}
+  function passField(label,note){
+    var f=field(label,"",note), set="abcdefghjkmnpqrstuvwxyz23456789"; f.input.autocomplete="off"; f.input.autocapitalize="none"; f.input.spellcheck=false;
+    f.get=function(){return f.input.value};
+    f.box=h("div",{style:"display:grid;gap:8px"},f.box,h("div",{className:"row"},btn("Make one for me",function(){
+      var b=[]; while(b.length<12) crypto.getRandomValues(new Uint8Array(24)).forEach(function(x){if(x<248&&b.length<12) b.push(set[x%31])});
+      f.input.value=b.join("").replace(/(.{4})(?=.)/g,"$1-");
+    })));
+    return f;
+  }
+  function check(d,pass,needed){
+    if(d&&d.get()&&!drive(d.get())){toast("That isn't a link to a Google Drive folder."); d.input.focus(); return false}
+    if(pass&&(needed||pass.get())&&pass.get().length<8){toast("Use at least 8 characters for the password."); pass.input.focus(); return false}
+    return true;
+  }
+  // The password can't be read back later, so this is the one time it's shown.
+  function ready(g,password,extra){
+    var text=SITE+g.id+"\nPassword: "+password;
+    ask(h("h2",{textContent:g.title+" is ready"}),h("p",{className:"warn",style:"white-space:pre-line;overflow-wrap:anywhere",textContent:text}),dim("Copy the password now. It's stored scrambled, so it can't be shown again. You can always set a new one."),extra,
+      h("div",{className:"row"},btn("Copy both",function(){navigator.clipboard.writeText(text).then(function(){toast("Copied.")},function(){prompt2(text)})},"main"),cancel("Done")));
+  }
+
+  function make(){
+    var isFree=true, name=field("Gallery name",""), d=driveField(""), pass=passField("Password","At least 8 characters."), note=field("Note to the client","","Shown after the right password. Leave it blank for a standard one.","area");
+    var a=btn("Free for all",function(){set(true)}), b=btn("Password",function(){set(false)}), hint=dim(""), save=h("button",{className:"main",textContent:"Create gallery"});
+    function set(v){isFree=v; a.setAttribute("aria-pressed",v); b.setAttribute("aria-pressed",!v); pass.box.hidden=note.box.hidden=v;
+      hint.textContent=v?"Listed on your Galleries page once it has photos. The Drive link is public.":"Never listed. Nothing about it is saved in the public site."}
+    set(true);
+    var form=h("form",{style:"display:grid;gap:16px"},name.box,h("div",{className:"seg",role:"group","aria-label":"Who can open it"},a,b),hint,d.box,pass.box,note.box,h("div",{className:"row"},save,cancel()));
+    form.onsubmit=function(e){
+      e.preventDefault(); if(!name.get()){name.input.focus(); toast("Give the gallery a name."); return}
+      if(!isFree&&!d.get()){d.input.focus(); toast("Add the Drive folder link. It's where the client gets their photos."); return}
+      if(!check(d,isFree?null:pass,true)) return;
+      work(save,"Creating…",async function(){
+        if(isFree){var id=await addFree(name.get(),drive(d.get())); close(); go(id); toast("Created. Now add photos.")}
+        else {var g=(await B.save({title:name.get(),note:note.get(),drive:drive(d.get()),password:pass.get()})).gallery; P.unshift(g); go(g.id); ready(g,pass.get())}
+      });
+    };
+    ask(h("h2",{textContent:"New gallery"}),form); name.input.focus();
+  }
+  async function addFree(name,link){
+    var id;
+    await publish(function(e){
+      var base=slug(name), n=2; id=base; while(old.indexOf("gallery:"+id)>=0||e.galleries.some(function(g){return g.id===id})) id=base+"-"+n++;
+      e.galleries.unshift({id:id,title:name,drive:link,cover:"",photos:[]});
+    });
+    return id;
+  }
+
+  /* one gallery */
+  function one(m){
+    var g=free(open), isFree=!!g; g=g||secret(open);
+    var name=field("Gallery name",g.title), d=driveField(g.drive), save=h("button",{className:"main",textContent:"Save"});
+    var note=!isFree&&field("Note to the client",g.note,"Shown after the right password.","area");
+    var pass=!isFree&&passField("New password","Leave it blank to keep the current one. A new password doesn't stop someone who already has the Drive link. For that, turn off sharing in Drive.");
+    var form=h("form",{style:"display:grid;gap:16px"},name.box,d.box,note&&note.box,pass&&pass.box,save);
+    form.onsubmit=function(e){
+      e.preventDefault(); if(!name.get()){name.input.focus(); toast("Give the gallery a name."); return}
+      if(!isFree&&!d.get()){d.input.focus(); toast("Add the Drive folder link."); return}
+      if(!check(d,pass,false)) return;
+      work(save,"Saving…",async function(){
+        if(isFree) await publish(function(e){var x=e.galleries.find(function(y){return y.id===g.id}); x.title=name.get(); x.drive=drive(d.get())});
+        else {var n=(await B.save({id:g.id,title:name.get(),note:note.get(),drive:drive(d.get()),password:pass.get()})).gallery; P[P.indexOf(g)]=n; if(pass.get()){draw(); ready(n,pass.get()); return}}
+        draw(); toast(isFree?"Saved. It'll be live in a minute or two.":"Saved.");
+      });
+    };
+    m.append(top(),title(g.title),h("div",{},dim("/galleries/"+g.id),h("div",{className:"row"},btn("Copy link",function(){copy(SITE+g.id,"Link copied.")}),g.drive&&out(g.drive,"Open Drive folder")),who(g,isFree)));
+    if(isFree) m.append(photos(g));
+    m.append(h("section",{className:"item"},h("h2",{textContent:"Details"}),form),h("section",{className:"item"},h("div",{className:"row"},btn("Delete gallery",function(){del(g,isFree)},"bad"))));
+  }
+  function photos(g){
+    var box=h("section",{className:"item"},h("h2",{textContent:g.photos.length?plural(g.photos.length,"photo"):"Photos"}));
+    var mine=up&&up.id===g.id, left=pending(g.id);
+    if(mine&&up.busy){
+      box.append(h("progress",{max:up.total,value:up.done}),h("p",{id:"up-text",textContent:upText()}),dim("Keep this page open until it's done."));
+    }else{
+      if(mine&&up.failed.length) box.append(h("div",{className:"warn",style:"display:grid;gap:10px"},h("p",{textContent:plural(up.failed.length,"photo")+" didn't upload: "+up.failed.slice(0,3).map(function(f){return f.name}).join(", ")+(up.failed.length>3?" and "+(up.failed.length-3)+" more":"")+"."}),
+        h("div",{className:"row"},btn("Try those again",function(){var f=up.failed; up=null; upload(f,g.id)}))));
+      else if(left.length) box.append(h("div",{className:"warn",style:"display:grid;gap:10px"},h("p",{textContent:plural(left.length,"photo")+" uploaded last time but weren't added."}),
+        h("div",{className:"row"},h("button",{textContent:"Add them now",onclick:function(){work(this,"Adding…",function(){return addPending(g.id)}).then(function(ok){if(ok){draw(); toast("Added.")}})}}),btn("Forget them",function(){keep(g.id,[]); draw()},"plain"))));
+      var b=btn("Add photos",function(){target=g.id; $("files").value=""; $("files").click()},g.photos.length?"":"main"); b.disabled=!!(up&&up.busy);
+      box.append(b,dim("Web-size copies are made for you, and location data is removed."));
+    }
+    if(g.photos.length){
+      var c=cover(g);
+      box.append(dim("Tap photos to choose a cover or delete them."),h("div",{className:"thumbs"},g.photos.map(function(p,i){
+        var t=h("button",{type:"button",className:"thumb","aria-pressed":String(picked.has(p.p)),"aria-label":"Photo "+(i+1)+(p===c?", cover":"")},h("img",{src:thumb(p),alt:"",loading:"lazy"}),p===c&&h("span",{className:"tag",textContent:"Cover"}));
+        t.onclick=function(){if(picked.has(p.p)) picked.delete(p.p); else picked.add(p.p); t.setAttribute("aria-pressed",picked.has(p.p)); drawPicked()};
+        return t;
+      })));
+    }
+    return box;
+  }
+  function drawPicked(){
+    var bar=$("picked"), g=open&&free(open), n=picked.size; bar.hidden=!g||!n; bar.textContent=""; if(bar.hidden) return;
+    bar.append(h("b",{textContent:plural(n,"photo")}));
+    if(n===1) bar.append(h("button",{textContent:"Use as cover",onclick:function(){
+      var p=Array.from(picked)[0];
+      work(this,"Saving…",async function(){await publish(function(e){e.galleries.find(function(x){return x.id===g.id}).cover=p}); picked.clear(); draw(); toast("Cover changed.")});
+    }}));
+    bar.append(btn("Delete",function(){
+      ask(h("h2",{textContent:"Delete "+plural(n,"photo")+"?"}),dim("They come off the site in a minute or two. Your Drive folder isn't changed."),h("div",{className:"row"},h("button",{className:"main",textContent:"Delete",onclick:function(){
+        var gone=g.photos.filter(function(p){return picked.has(p.p)});
+        work(this,"Deleting…",async function(){await removePhotos(g.id,gone); picked.clear(); draw(); after(gone,g.drive,"Deleted from the site")});
+      }}),cancel()));
+    },"bad"),btn("Clear",function(){picked.clear(); draw()},"plain"));
+  }
+  async function removePhotos(id,gone){
+    var ids=new Set(gone.map(function(p){return p.p})), paths=gone.map(files).flat();
+    await publish(function(e){var g=e.galleries.find(function(x){return x.id===id}); if(!g) return; g.photos=g.photos.filter(function(p){return !ids.has(p.p)}); if(ids.has(g.cover)) g.cover=""},[],paths);
+    await remember(paths);
+  }
+  // What deleting from the site doesn't reach: the Drive folder and the public repo's history.
+  function after(gone,link,heading){
+    ask(h("h2",{textContent:heading}),h("p",{textContent:"There are two more places to check."}),
+      h("p",{},"Google Drive: delete "+(gone.length===1?"it":"them")+" from the folder too. ",link&&out(link,"Open the folder")),
+      h("p",{textContent:"Old copies: the site's code is public and keeps its history, so "+(gone.length===1?"this photo":"these photos")+" can still be found there until you clear it."}),
+      h("div",{className:"row"},btn("Clear old copies",clearHistory,"main"),cancel("Not now")));
+  }
+
+  /* switching between free and private */
+  function toPrivate(g){
+    var n=g.photos.length, d=driveField("",g.drive?"The old link was public, so use a new folder, or turn sharing off on the old one.":""), pass=passField("Password","At least 8 characters."), note=field("Note to the client","","Shown after the right password. Leave it blank for a standard one.","area"), save=h("button",{className:"main",textContent:"Make it private"});
+    var form=h("form",{style:"display:grid;gap:16px"},d.box,pass.box,note.box,h("div",{className:"row"},save,cancel()));
+    form.onsubmit=function(e){
+      e.preventDefault(); if(!d.get()){d.input.focus(); toast("Add the Drive folder link."); return} if(!check(d,pass,true)) return;
+      work(save,"Switching…",async function(){
+        var p=(await B.save({title:g.title,note:note.get(),drive:drive(d.get()),password:pass.get()})).gallery;
+        var paths=g.photos.map(files).flat();
+        try{await publish(function(e){e.galleries=e.galleries.filter(function(x){return x.id!==g.id})},[],paths)}catch(err){await B.remove({id:p.id}).catch(function(){}); throw err}
+        P.unshift(p); await remember(paths.concat("gallery:"+g.id)); go(p.id);
+        ready(p,pass.get(),h("div",{className:"warn",style:"display:grid;gap:10px"},h("p",{textContent:"Its old name, link"+(n?" and photos":"")+" are still in the site's public history."}),h("div",{className:"row"},btn("Clear old copies",function(){clearHistory()}))));
+      });
+    };
+    ask(h("h2",{textContent:"Make "+g.title+" private?"}),h("p",{className:"warn",textContent:"This gallery was public. "+(n?"Its "+plural(n,"photo")+" will come off the site, but a":"A")+"nyone who already saved "+(n?"them or ":"")+"the Drive link still has it. It gets a new private address, and the old one stops working."}),form);
+  }
+  function toFree(g){
+    var ok=h("button",{className:"main",textContent:"Make it free",onclick:function(){
+      work(ok,"Switching…",async function(){
+        var id=await addFree(g.title,g.drive);
+        await B.remove({id:g.id}); P=P.filter(function(x){return x!==g}); close(); go(id); toast("It's free now. Add photos so it shows on your Galleries page.");
+      });
+    }});
+    ask(h("h2",{textContent:"Make "+g.title+" free for all?"}),h("p",{className:"warn",textContent:"Its name and Drive link become public, and anyone can open the folder. The password and note are deleted, and the private link stops working."}),h("div",{className:"row"},ok,cancel()));
+  }
+  function del(g,isFree){
+    var ok=h("button",{className:"main",textContent:"Delete gallery",onclick:function(){
+      work(ok,"Deleting…",async function(){
+        if(isFree){
+          var paths=g.photos.map(files).flat();
+          await publish(function(e){e.galleries=e.galleries.filter(function(x){return x.id!==g.id})},[],paths); await remember(paths.concat("gallery:"+g.id));
+        }else {await B.remove({id:g.id}); P=P.filter(function(x){return x!==g})}
+        go(null);
+        ask(h("h2",{textContent:g.title+" is deleted"}),g.drive&&h("p",{},"Its Drive folder is still shared. Turn off sharing there if people shouldn't open it any more. ",out(g.drive,"Open the folder")),
+          isFree&&h("p",{textContent:"The site's public history still has "+(g.photos.length?"its photos and name.":"its name.")}),h("div",{className:"row"},isFree&&btn("Clear old copies",clearHistory),cancel("Done")));
+      });
+    }});
+    ask(h("h2",{textContent:"Delete "+g.title+"?"}),dim(isFree?"The gallery"+(g.photos.length?" and its "+plural(g.photos.length,"photo"):"")+" will come off the site. Your Drive folder isn't changed.":"Its link and password stop working. Your Drive folder isn't changed."),h("div",{className:"row"},ok,cancel()));
+  }
+
+  /* removal requests */
+  function requests(m){
+    m.append(top(),title("Removal requests"),R.length?dim("New ones are already hidden on the site while you decide. Their files are only gone once you delete them."):h("p",{textContent:"Nothing to review."}));
+    R.forEach(function(r){
+      var g=free(r.gallery), p=g&&g.photos.find(function(x){return x.p===r.photo}); if(!p) return;
+      var back=h("button",{textContent:"Put it back",onclick:function(){work(back,"Saving…",async function(){await B.settle({photo:r.photo,gallery:r.gallery,action:"restore"}); done(); toast("It's back on the site.")})}});
+      var gone=h("button",{className:"main",textContent:"Delete photo",onclick:function(){work(gone,"Deleting…",async function(){await removePhotos(g.id,[p]); await B.settle({photo:r.photo,gallery:r.gallery,action:"deleted"}); done(); after([p],g.drive,"Deleted from the site")})}});
+      function done(){R=R.filter(function(x){return x!==r}); draw()}
+      m.append(h("section",{className:"ask"},h("img",{src:thumb(p).replace(/-s\.(\w+)$/,"-l.$1"),alt:"Photo from "+g.title}),h("div",{},h("h2",{textContent:g.title}),dim("Asked "+new Date(r.at).toLocaleDateString("en-US",{month:"long",day:"numeric"})+(r.state==="again"?". You put this one back before, so it's still showing.":""))),h("div",{className:"row"},back,gone)));
+    });
+  }
+
+  /* clearing the repo's history: only ever after this question */
+  function clearHistory(){
+    var shots=old.filter(function(x){return x.indexOf("gallery:")}).length/2, names=old.filter(function(x){return !x.indexOf("gallery:")}).length;
+    var ok=h("button",{className:"main",textContent:"Clear the history",onclick:async function(){
+      ok.disabled=true; var paths=old.filter(function(x){return x.indexOf("gallery:")}), ids=old.filter(function(x){return !x.indexOf("gallery:")}).map(function(x){return x.slice(8)});
+      try{
+        var jobs=ids.length?ids:[""];
+        for(var j=0;j<jobs.length;j++){
+          var body={photos:j?[]:paths,gallery:jobs[j],state:null}, r;
+          do{r=await B.forget(body); body.state=r.state; if(r.state) ok.textContent="Clearing, "+Math.round(100*(j+r.state.at/r.state.total)/jobs.length)+"%"}while(!r.done);
+        }
+        await B.old({clear:old}); old=[]; close(); draw(); toast("Old copies cleared.");
+      }catch(e){ok.disabled=false; ok.textContent="Try again"; toast(e.code==="conflict"?"The site was changed while this ran, so nothing was cleared. Try again.":e.why==="still_used"?"One of these is still on the site, so nothing was cleared.":"That stopped partway. Your site is fine. Try again.")}
+    }});
+    ask(h("h2",{textContent:"Clear old copies?"}),h("p",{textContent:"This rewrites the public history of the site's code so "+[shots&&plural(shots,"deleted photo"),names&&plural(names,"old gallery listing")].filter(Boolean).join(" and ")+" can't be found there. The site itself doesn't change."}),
+      h("p",{className:"warn",textContent:"It can't be undone. Anyone who already downloaded a copy keeps it, and GitHub may hold an unlisted copy for a while. For something sensitive, also ask GitHub Support to remove it."}),h("div",{className:"row"},ok,cancel("Not now")));
+  }
+
+  /* uploading */
+  function pending(id){try{return (JSON.parse(localStorage.getItem("event-uploads"))||{})[id]||[]}catch(e){return []}}
+  function keep(id,list){try{var a=JSON.parse(localStorage.getItem("event-uploads"))||{}; if(list.length) a[id]=list; else delete a[id]; localStorage.setItem("event-uploads",JSON.stringify(a))}catch(e){}}
+  async function addPending(id){
+    var list=pending(id);
+    await publish(function(e){
+      var g=e.galleries.find(function(x){return x.id===id}); if(!g) return; var have=new Set(g.photos.map(function(p){return p.p}));
+      list.forEach(function(u){if(!have.has(u.photo.p)) g.photos.push(u.photo)});
+    },list.map(function(u){return u.files}).flat());
+    keep(id,[]); return true;
+  }
+  function upText(){return up.note||"Uploading "+Math.min(up.done+1,up.total)+" of "+up.total+"…"}
+  function tick(){var p=document.querySelector("progress"), t=$("up-text"); if(p) p.value=up.done; if(t) t.textContent=upText()}
+  function shrink(bmp,edge,q){
+    var k=Math.min(1,edge/Math.max(bmp.width,bmp.height)), c=h("canvas"); c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k);
+    var x=c.getContext("2d"); x.imageSmoothingQuality="high"; x.drawImage(bmp,0,0,c.width,c.height);
+    return new Promise(function(ok,no){
+      function end(b){if(b) ok({blob:b,w:c.width,h:c.height}); else no(new Error("encode")); c.width=c.height=0}
+      c.toBlob(function(b){if(b&&b.type==="image/webp") end(b); else c.toBlob(end,"image/jpeg",q+.04)},"image/webp",q);
+    });
+  }
+  function b64(blob){return new Promise(function(ok,no){var r=new FileReader(); r.onload=function(){ok(r.result.split(",")[1])}; r.onerror=no; r.readAsDataURL(blob)})}
+  var pause=function(s){return new Promise(function(ok){setTimeout(ok,s*1000)})};
+  // GitHub limits how fast files can be added, so a refused one waits longer each time.
+  async function send(path,data){
+    var waits=window.UPLOAD_WAITS||[2,6,20,60];
+    for(var i=0;;i++){
+      try{return (await B.upload({path:path,base64:data})).sha}
+      catch(e){if(i>=waits.length||e.why==="bad_request") throw e; up.note=i>1?"Waiting a moment, then carrying on…":""; tick(); await pause(waits[i]); up.note=""}
+    }
+  }
+  async function upload(list,id){
+    list=list.filter(function(f){return /^image\//.test(f.type)||/\.(jpe?g|png|webp|heic|tiff?)$/i.test(f.name)});
+    if(!list.length||(up&&up.busy)) return;
+    up={id:id,busy:true,total:list.length,done:0,failed:[],note:""}; picked.clear(); draw();
+    var lock=null; try{lock=await navigator.wakeLock.request("screen")}catch(e){}
+    var made=pending(id);
+    for(var i=0;i<list.length;i++){
+      try{
+        var bmp=await createImageBitmap(list[i],{imageOrientation:"from-image"}), l=await shrink(bmp,2200,.84), s=await shrink(bmp,900,.78); bmp.close();
+        if(l.blob.type!==s.blob.type) throw new Error("mixed");
+        var ph={p:"e/"+Date.now().toString(36)+Array.from(crypto.getRandomValues(new Uint8Array(4)),function(b){return b.toString(16).padStart(2,"0")}).join(""),w:l.w,h:l.h}; if(l.blob.type==="image/jpeg") ph.x="jpg";
+        var paths=files(ph), u={photo:ph,files:[{path:paths[0],sha:await send(paths[0],await b64(s.blob))},{path:paths[1],sha:await send(paths[1],await b64(l.blob))}]};
+        fresh.set(ph.p,URL.createObjectURL(s.blob)); made.push(u); keep(id,made);
+      }catch(e){up.failed.push(list[i])}
+      up.done++; tick();
+    }
+    try{if(made.length){up.note="Adding them to the gallery…"; tick(); await addPending(id)} up.busy=false; toast(made.length?"Added "+plural(made.length,"photo")+". They'll be live in a minute or two.":"Those photos didn't upload.")}
+    catch(e){up.busy=false; toast("The photos are uploaded but weren't added. Try again.")}
+    if(lock) lock.release().catch(function(){});
+    if(!up.failed.length) up=null;
+    if(open===id) draw();
+  }
+  $("files").onchange=function(){upload([].slice.call(this.files),target)};
+  addEventListener("beforeunload",function(e){if(up&&up.busy) e.preventDefault()});
+
+  (async function(){
+    try{
+      await window.EditorBackend.ready(); await Promise.all([loadFree(),loadPrivate()]);
+      // A request about a photo that's already gone needs nothing more.
+      R=R.filter(function(r){var g=free(r.gallery), here=g&&g.photos.some(function(p){return p.p===r.photo}); if(!here) B.settle({photo:r.photo,gallery:r.gallery,action:"deleted"}).catch(function(){}); return here});
+      draw();
+    }catch(e){$("main").textContent=""; $("main").append(h("p",{textContent:"Your galleries couldn't load. Refresh to try again."}),h("a",{href:"edit.html",textContent:"Back to editor"}))}
+  })();
+})();
+</script>
+</body>
+</html>

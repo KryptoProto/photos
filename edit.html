@@ -132,7 +132,7 @@ dialog ul{padding-left:20px;display:grid;gap:4px}
 <input type="file" id="files" accept="image/*" multiple hidden>
 
 <script src="sortable.min.js"></script>
-<script src="backend.js?v=2" onerror="window.EditorBackend=null"></script>
+<script src="backend.js?v=3" onerror="window.EditorBackend=null"></script>
 <script>
 (function(){
   "use strict";
@@ -203,6 +203,7 @@ dialog ul{padding-left:20px;display:grid;gap:4px}
       var w=String(e.data.what).split(":"); side(false);
       if(w[0]==="gallery"&&gal(w[1])) go("galleries",w[1]);
       else if(w[0]==="links"||w[0]==="commissions") go(w[0]);
+      else if(w[0]==="events") go("galleries");
       else {go("home"); if(w[0]==="showcase") $("showcase").scrollIntoView({block:"start"})}
     }
   });
@@ -281,6 +282,12 @@ dialog ul{padding-left:20px;display:grid;gap:4px}
     }));
     b.append(h("section",{},h("h2",{textContent:"Galleries"}),h("p",{className:"dim",textContent:"Drag the handles to change the order on your home page."}),list,
       h("div",{className:"row"},btn("Add gallery",addGallery))));
+    if(B&&B.events){
+      var note=h("span",{className:"dim"});
+      b.append(h("section",{},h("h2",{textContent:"Event galleries"}),h("p",{className:"dim",textContent:"Free galleries from cons and events, and private ones for paid shoots. They're saved on their own, apart from the changes here."}),
+        h("div",{className:"row"},h("a",{href:"edit-events.html",textContent:"Open event galleries"}),note)));
+      B.events.waiting().then(function(n){if(n) note.textContent=plural(n,"removal request")+" waiting"},function(){});
+    }
     sortable(list,{handle:".grip",delay:0,onEnd:function(e){if(e.oldIndex!==e.newIndex) change(function(){moveIn(C.galleries,e.oldIndex,e.newIndex)})}});
   }
   function addGallery(){

@@ -144,6 +144,7 @@ site-tabs:has(~body.locked){visibility:hidden}
       </div>
     </header>
     <nav class="reels" id="reels" aria-label="Galleries"></nav>
+    <a class="c-link" href="/galleries" data-edit="events"><h2>Galleries</h2><span>Find your photos from an event</span></a>
     <a class="c-link" id="c-link" href="#commissions" data-edit="commissions" hidden><h2>Commissions</h2><span></span></a>
   </main>
   <div class="topbar">
@@ -290,6 +291,7 @@ site-tabs:has(~body.locked){visibility:hidden}
         a.querySelector("h2").textContent=g.title; a.querySelector("span").textContent=count(g.photos.length); $("reels").append(a);
         var b=document.createElement("a"); b.href="#"+g.id; b.textContent=g.title; b.dataset.edit="gallery:"+g.id; $("bar").append(b);
       });
+      var ev=document.createElement("a"); ev.href="/galleries"; ev.textContent="Galleries"; ev.dataset.edit="events"; $("bar").append(ev);
     }
     var co=c.commissions, nav=$("bar").querySelector("[href='#commissions']");
     if(co&&!nav){nav=document.createElement("a"); nav.href="#commissions"; nav.textContent="Commissions"; nav.dataset.edit="commissions"; $("bar").append(nav)}
