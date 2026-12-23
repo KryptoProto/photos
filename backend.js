@@ -2,22 +2,8 @@
 (function(){
   "use strict";
   var GATE="https://page-gate.page-gate.workers.dev", SAVE="https://photos-editor.page-gate.workers.dev";
-  var STORE="https://glowup.alyxyeen.com/session.html", STORE_ORIGIN=new URL(STORE).origin;
   var TABS="https://dashboard.alyxyeen.com/tabs.js";
-  var token=null, asked=0, box=null, waiting=null;
-
-  /* the sign-in shared by every site lives in a hidden frame */
-  var frame=document.createElement("iframe"); frame.hidden=true; frame.title="Sign-in"; frame.src=STORE;
-  var ready=new Promise(function(ok){frame.onload=ok}); document.body.append(frame);
-  function store(op,value){
-    return new Promise(function(done){
-      var id="p"+(++asked), timer=setTimeout(function(){finish(null)},10000);
-      function finish(t){clearTimeout(timer); removeEventListener("message",hear); done(t)}
-      function hear(e){if(e.origin===STORE_ORIGIN&&e.source===frame.contentWindow&&e.data&&e.data.type==="gate"&&e.data.id===id) finish(e.data.token||null)}
-      addEventListener("message",hear);
-      ready.then(function(){var m={type:"gate",id:id,op:op}; if(op==="set") m.token=value; frame.contentWindow.postMessage(m,STORE_ORIGIN)});
-    });
-  }
+  var token=null, box=null, waiting=null;
 
   function wait(s){return s<90?"a minute":s<5400?Math.ceil(s/60)+" minutes":Math.ceil(s/3600)+" hours"}
   function problem(d){
@@ -45,7 +31,7 @@
         fetch(GATE+"/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:user.value,password:pass.value})})
           .then(function(r){return r.json().catch(function(){return {}}).then(function(d){
             if(!r.ok||!d.token){msg.textContent=problem(d); return}
-            token=d.token; pass.value=""; box.remove(); box=null; waiting=null; store("set",token); tabs(); done();
+            token=d.token; pass.value=""; box.remove(); box=null; waiting=null; Gate.save(token); tabs(); done();
           })})
           .catch(function(){msg.textContent="Couldn't reach the sign-in server. Check your connection and try again."})
           .then(function(){go.disabled=false; go.textContent="Sign in"});
@@ -68,7 +54,7 @@
     var d=await r.json().catch(function(){return {}});
     if(r.ok) return d;
     var e=new Error(d.error||"server"); e.code=r.status===401?"auth":d.error==="conflict"?"conflict":"server";
-    if(e.code==="auth"){token=null; store("clear")}
+    if(e.code==="auth"){token=null; Gate.signOut()}
     throw e;
   }
   function saving(path){
@@ -78,7 +64,7 @@
   }
 
   window.EditorBackend={
-    ready:async function(){token=await store("get"); if(!token) await signIn(); else tabs()},
+    ready:async function(){token=await Gate.token(); if(!token) await signIn(); else tabs()},
     load:async function(){
       for(;;){
         try{return await call("/load")}catch(e){if(e.code!=="auth") throw e; await signIn("Sign in again to keep editing.")}
@@ -86,8 +72,8 @@
     },
     upload:saving("/upload"), publish:saving("/publish"),
     signOut:function(){
-      token=null; document.cookie="tabs=; domain=alyxyeen.com; path=/; max-age=0; secure";
-      store("clear").then(function(){location.href="./"});
+      token=null;
+      Gate.signOut().then(function(){location.href="./"});
     }
   };
 })();
