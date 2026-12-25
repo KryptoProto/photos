@@ -86,7 +86,7 @@ dialog .row button{flex:1}
   "use strict";
   var B=window.EditorBackend.events, SITE="https://photos.alyxyeen.com/galleries/";
   var $=function(id){return document.getElementById(id)};
-  var E=null, sha="", P=[], R=[], old=[], L=[], open=null, picked=new Set(), fresh=new Map(), up=null, target=null;
+  var E=null, sha="", P=[], R=[], old=[], L=[], W=[], open=null, picked=new Set(), fresh=new Map(), up=null, target=null;
 
   function h(tag,props){
     var e=document.createElement(tag), k;
@@ -111,7 +111,7 @@ dialog .row button{flex:1}
   // Whether a Drive folder's link is, or was, in the public site. Once it was, a password can't protect that folder.
   function wasOut(link){
     var plain=function(l){return l.split("?")[0]}, mine=link&&plain(link);
-    return !!mine&&(old.some(function(x){return !x.indexOf("drive:")&&plain(x.slice(6))===mine})||E.galleries.some(function(g){return !g.downloads&&g.drive&&plain(g.drive)===mine}));
+    return !!mine&&(W.some(function(x){return plain(x)===mine})||E.galleries.some(function(g){return !g.downloads&&g.drive&&plain(g.drive)===mine}));
   }
   function drive(link){
     var u; try{u=new URL(link.trim())}catch(e){return ""}
@@ -151,8 +151,8 @@ dialog .row button{flex:1}
     var mine=line.then(run); line=mine.catch(function(){}); return mine;
   }
   async function loadFree(){var d=await B.load({}); sha=d.sha; E=JSON.parse(d.events)}
-  async function loadPrivate(){var d=await B.list({}); P=d.galleries; R=d.requests; old=d.old; L=d.locks}
-  async function remember(items){if(!items.length) return; items.forEach(function(x){if(old.indexOf(x)<0) old.push(x)}); await B.old({add:items}).catch(function(){})}
+  async function loadPrivate(){var d=await B.list({}); P=d.galleries; R=d.requests; old=d.old; L=d.locks; W=d.wasPublic||[]}
+  async function remember(items){if(!items.length) return; items.forEach(function(x){if(old.indexOf(x)<0) old.push(x); if(!x.indexOf("drive:")) W.push(x.slice(6))}); await B.old({add:items}).catch(function(){})}
 
   function go(where){open=where; picked.clear(); draw(); scrollTo(0,0); var t=document.querySelector("h1"); if(t) t.focus({preventScroll:true})}
   function draw(){
@@ -285,6 +285,7 @@ dialog .row button{flex:1}
       e.preventDefault(); if(!name.get()){name.input.focus(); toast("Give the gallery a name."); return}
       if(!isFree&&!d.get()){d.input.focus(); toast("Add the Drive folder link. It's where the client gets their photos."); return}
       if(!check(d,isFree?(mode==="password"?dpass:null):pass,true)) return;
+      if((!isFree||mode==="password")&&d.get()&&!newFolder(d)) return;
       work(save,"Creating…",async function(){
         if(isFree){var id=await addFree(name.get(),drive(d.get()),mode,dpass.get()); close(); go(id); toast("Created. Now add photos."); if(mode==="password") ready(free(id),dpass.get(),null,"Downloads need a password")}
         else {var g=(await B.save({title:name.get(),note:note.get(),drive:drive(d.get()),password:pass.get()})).gallery; P.unshift(g); go(g.id); ready(g,pass.get())}
@@ -316,11 +317,13 @@ dialog .row button{flex:1}
       e.preventDefault(); if(!name.get()){name.input.focus(); toast("Give the gallery a name."); return}
       if(!isFree&&!d.get()){d.input.focus(); toast("Add the Drive folder link."); return}
       if(!check(d,pass,false)) return;
+      var next=drive(d.get());
+      if((!isFree||g.downloads==="password")&&next&&next!==link&&!newFolder(d)) return;
       work(save,"Saving…",async function(){
         if(isFree){
-          var next=drive(d.get());
           if(g.downloads){await B.lock({id:g.id,drive:next,mode:g.downloads}); lockOf(g.id).drive=next}
           await publish(function(e){var x=e.galleries.find(function(y){return y.id===g.id}); x.title=name.get(); if(!x.downloads) x.drive=next});
+          if(!g.downloads&&link&&next!==link) await remember(["drive:"+link]);
         }
         else {var n=(await B.save({id:g.id,title:name.get(),note:note.get(),drive:drive(d.get()),password:pass.get(),downloads:!!g.downloads})).gallery; P[P.indexOf(g)]=n; if(pass.get()){draw(); ready(n,pass.get()); return}}
         draw(); toast(isFree?"Saved. It'll be live in a minute or two.":"Saved.");
@@ -411,7 +414,7 @@ dialog .row button{flex:1}
       work(ok,"Deleting…",async function(){
         if(isFree){
           var paths=g.photos.map(files).flat();
-          await publish(function(e){e.galleries=e.galleries.filter(function(x){return x.id!==g.id})},[],paths); await remember(paths.concat("gallery:"+g.id)); await dropLock(g.id);
+          await publish(function(e){e.galleries=e.galleries.filter(function(x){return x.id!==g.id})},[],paths); await remember(paths.concat("gallery:"+g.id,!g.downloads&&link?"drive:"+link:[])); await dropLock(g.id);
         }else {await B.remove({id:g.id}); P=P.filter(function(x){return x!==g})}
         go(null);
         ask(h("h2",{textContent:g.title+" is deleted"}),link&&h("p",{},"Its Drive folder is still shared. Turn off sharing there if people shouldn't open it any more. ",out(link,"Open the folder")),

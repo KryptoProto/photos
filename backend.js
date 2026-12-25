@@ -28,10 +28,10 @@
       document.body.append(box); user.focus();
       form.onsubmit=function(e){
         e.preventDefault(); go.disabled=true; go.textContent="Signing in…"; msg.textContent="";
-        fetch(GATE+"/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:user.value,password:pass.value})})
+        fetch(GATE+"/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:user.value,password:pass.value,device:Gate.device&&Gate.device()})})
           .then(function(r){return r.json().catch(function(){return {}}).then(function(d){
             if(!r.ok||!d.token){msg.textContent=problem(d); return}
-            token=d.token; pass.value=""; box.remove(); box=null; waiting=null; Gate.save(token); tabs(); done();
+            token=d.token; pass.value=""; box.remove(); box=null; waiting=null; Gate.save(token,d.device); tabs(); done();
           })})
           .catch(function(){msg.textContent="Couldn't reach the sign-in server. Check your connection and try again."})
           .then(function(){go.disabled=false; go.textContent="Sign in"});
