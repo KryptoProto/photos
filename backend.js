@@ -50,11 +50,11 @@
   }
 
   async function call(path,body,server){
-    var r=await fetch((server||SAVE)+path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(body||{})});
+    var mine=token, r=await fetch((server||SAVE)+path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+mine},body:JSON.stringify(body||{})});
     var d=await r.json().catch(function(){return {}});
     if(r.ok) return d;
     var e=new Error(d.error||"server"); e.code=r.status===401?"auth":d.error==="conflict"?"conflict":"server"; e.why=d.error; e.status=d.status;
-    if(e.code==="auth"){token=null; Gate.signOut()}
+    if(e.code==="auth"){if(token===mine) token=null; Gate.signOut(mine)}
     throw e;
   }
   function saving(path){

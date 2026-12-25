@@ -109,8 +109,9 @@ dialog .row button{flex:1}
   // While downloads are off or behind a password, a free gallery's Drive link is kept on the server, not in the public site.
   function linkOf(g,isFree){return isFree&&g.downloads?(lockOf(g.id)||{}).drive||"":g.drive}
   // Whether a Drive folder's link is, or was, in the public site. Once it was, a password can't protect that folder.
+  function plain(l){return l.split("?")[0]}
   function wasOut(link){
-    var plain=function(l){return l.split("?")[0]}, mine=link&&plain(link);
+    var mine=link&&plain(link);
     return !!mine&&(W.some(function(x){return plain(x)===mine})||E.galleries.some(function(g){return !g.downloads&&g.drive&&plain(g.drive)===mine}));
   }
   function drive(link){
@@ -152,7 +153,10 @@ dialog .row button{flex:1}
   }
   async function loadFree(){var d=await B.load({}); sha=d.sha; E=JSON.parse(d.events)}
   async function loadPrivate(){var d=await B.list({}); P=d.galleries; R=d.requests; old=d.old; L=d.locks; W=d.wasPublic||[]}
-  async function remember(items){if(!items.length) return; items.forEach(function(x){if(old.indexOf(x)<0) old.push(x); if(!x.indexOf("drive:")) W.push(x.slice(6))}); await B.old({add:items}).catch(function(){})}
+  // Runs before the site is changed, so a note is never missing. If it fails, nothing has changed yet.
+  async function remember(items){if(!items.length) return; items.forEach(function(x){if(old.indexOf(x)<0) old.push(x); if(!x.indexOf("drive:")) W.push(x.slice(6))}); await B.old({add:items})}
+  // Whether something noted for clearing is still, or again, on the site.
+  function live(x){return E.galleries.some(function(g){return x==="gallery:"+g.id||(!x.indexOf("drive:")&&plain(g.drive||"")===plain(x.slice(6)))||g.photos.some(function(p){return files(p).indexOf(x)>=0})})}
 
   function go(where){open=where; picked.clear(); draw(); scrollTo(0,0); var t=document.querySelector("h1"); if(t) t.focus({preventScroll:true})}
   function draw(){
@@ -170,7 +174,7 @@ dialog .row button{flex:1}
     var rows=E.galleries.map(function(g){return item(g,true)}).concat(P.map(function(g){return item(g,false)}));
     m.append(h("div",{style:"gap:0"},rows.length?rows:h("div",{className:"item"},dim("No galleries yet."))));
     m.append(h("div",{style:"gap:0"},h("button",{className:"to",onclick:function(){go("requests")}},h("span",{textContent:"Photo removal requests"}),h("b",{textContent:waiting?waiting+" new":"None"})),
-      old.length>0&&h("button",{className:"to",onclick:clearHistory},h("span",{textContent:"Old copies in the site's history"}),h("b",{textContent:"Clear"}))));
+      (old.some(function(x){return !live(x)})||before().length>0)&&h("button",{className:"to",onclick:clearHistory},h("span",{textContent:"Old copies in the site's history"}),h("b",{textContent:"Clear"}))));
   }
   function item(g,isFree){
     var c=isFree&&cover(g);
@@ -203,16 +207,14 @@ dialog .row button{flex:1}
   async function setMode(g,mode,password,moved){
     var before=linkOf(g,true), wasPublic=!g.downloads&&before, link=moved||before;
     async function lock(){await B.lock({id:g.id,drive:link,mode:mode,password:password||""}); var l=lockOf(g.id), n={id:g.id,drive:link,mode:mode,password:!!(password||(l&&l.password))}; if(l) L[L.indexOf(l)]=n; else L.push(n)}
+    if(mode!=="open"&&wasPublic) await remember(["drive:"+before]);
     if(mode!=="open") await lock();
     if((g.downloads||"open")!==mode) await publish(function(e){var x=e.galleries.find(function(y){return y.id===g.id}); if(mode==="open"){delete x.downloads; x.drive=link}else{x.downloads=mode; x.drive=""}});
-    if(mode==="open"){await lock(); await forgetOld("drive:"+link)}
-    else if(wasPublic) await remember(["drive:"+before]);
+    if(mode==="open") await lock();
     toast(mode==="off"?"Downloads are off. It'll show in a minute or two.":mode==="password"?"Downloads need the password. It'll show in a minute or two.":"Anyone can download. It'll show in a minute or two.");
     if(wasPublic&&mode!=="open") ask(h("h2",{textContent:"The Drive link was public"}),h("p",{textContent:"It's off the page now, but someone may already have it, and it's still in the site's public history. "+(moved?"The new folder is safe. ":"")+"To close the old one, turn off sharing on it in Google Drive."}),
       h("p",{},out(before,"Open the old folder")),h("div",{className:"row"},btn("Clear old copies",clearHistory),cancel("OK")));
   }
-  // A link that's public again is no longer something to clear.
-  async function forgetOld(x){if(old.indexOf(x)<0) return; old=old.filter(function(y){return y!==x}); await B.old({clear:[x]}).catch(function(){})}
   function newPassword(g){
     var pass=passField("Download password","At least 8 characters. Share it with the people who may download."), save=h("button",{className:"main",textContent:"Save"});
     var d=wasOut(linkOf(g,true))?driveField("",MOVE):null;
@@ -322,8 +324,8 @@ dialog .row button{flex:1}
       work(save,"Saving…",async function(){
         if(isFree){
           if(g.downloads){await B.lock({id:g.id,drive:next,mode:g.downloads}); lockOf(g.id).drive=next}
-          await publish(function(e){var x=e.galleries.find(function(y){return y.id===g.id}); x.title=name.get(); if(!x.downloads) x.drive=next});
           if(!g.downloads&&link&&next!==link) await remember(["drive:"+link]);
+          await publish(function(e){var x=e.galleries.find(function(y){return y.id===g.id}); x.title=name.get(); if(!x.downloads) x.drive=next});
         }
         else {var n=(await B.save({id:g.id,title:name.get(),note:note.get(),drive:drive(d.get()),password:pass.get(),downloads:!!g.downloads})).gallery; P[P.indexOf(g)]=n; if(pass.get()){draw(); ready(n,pass.get()); return}}
         draw(); toast(isFree?"Saved. It'll be live in a minute or two.":"Saved.");
@@ -372,8 +374,8 @@ dialog .row button{flex:1}
   }
   async function removePhotos(id,gone){
     var ids=new Set(gone.map(function(p){return p.p})), paths=gone.map(files).flat();
-    await publish(function(e){var g=e.galleries.find(function(x){return x.id===id}); if(!g) return; g.photos=g.photos.filter(function(p){return !ids.has(p.p)}); if(ids.has(g.cover)) g.cover=""},[],paths);
     await remember(paths);
+    await publish(function(e){var g=e.galleries.find(function(x){return x.id===id}); if(!g) return; g.photos=g.photos.filter(function(p){return !ids.has(p.p)}); if(ids.has(g.cover)) g.cover=""},[],paths);
   }
   // What deleting from the site doesn't reach: the Drive folder and the public repo's history.
   function after(gone,link,heading){
@@ -392,8 +394,8 @@ dialog .row button{flex:1}
       work(save,"Switching…",async function(){
         var p=(await B.save({title:g.title,note:note.get(),drive:drive(d.get()),password:pass.get()})).gallery;
         var paths=g.photos.map(files).flat();
-        try{await publish(function(e){e.galleries=e.galleries.filter(function(x){return x.id!==g.id})},[],paths)}catch(err){await B.remove({id:p.id}).catch(function(){}); throw err}
-        P.unshift(p); await remember(paths.concat("gallery:"+g.id,out1&&!g.downloads?"drive:"+was:[])); await dropLock(g.id); go(p.id);
+        try{await remember(paths.concat("gallery:"+g.id,!g.downloads&&was?"drive:"+was:[])); await publish(function(e){e.galleries=e.galleries.filter(function(x){return x.id!==g.id})},[],paths)}catch(err){await B.remove({id:p.id}).catch(function(){}); throw err}
+        P.unshift(p); await dropLock(g.id); go(p.id);
         ready(p,pass.get(),h("div",{className:"warn",style:"display:grid;gap:10px"},h("p",{textContent:"Its old name, link"+(n?" and photos":"")+" are still in the site's public history."}),h("div",{className:"row"},btn("Clear old copies",function(){clearHistory()}))));
       });
     };
@@ -414,7 +416,8 @@ dialog .row button{flex:1}
       work(ok,"Deleting…",async function(){
         if(isFree){
           var paths=g.photos.map(files).flat();
-          await publish(function(e){e.galleries=e.galleries.filter(function(x){return x.id!==g.id})},[],paths); await remember(paths.concat("gallery:"+g.id,!g.downloads&&link?"drive:"+link:[])); await dropLock(g.id);
+          await remember(paths.concat("gallery:"+g.id,!g.downloads&&link?"drive:"+link:[]));
+          await publish(function(e){e.galleries=e.galleries.filter(function(x){return x.id!==g.id})},[],paths); await dropLock(g.id);
         }else {await B.remove({id:g.id}); P=P.filter(function(x){return x!==g})}
         go(null);
         ask(h("h2",{textContent:g.title+" is deleted"}),link&&h("p",{},"Its Drive folder is still shared. Turn off sharing there if people shouldn't open it any more. ",out(link,"Open the folder")),
@@ -437,28 +440,35 @@ dialog .row button{flex:1}
   }
 
   // GitHub keeps commits that were taken out of the history, and opens them for anyone who has the id.
+  // They're kept in this browser until the message has been seen, so a clearing that stops partway doesn't lose any.
+  function before(ids){
+    try{if(ids) ids.length?localStorage.setItem("old-commits",JSON.stringify(ids)):localStorage.removeItem("old-commits"); return ids||JSON.parse(localStorage.getItem("old-commits")||"[]")}catch(e){return kept=ids||kept}
+  }
+  var kept=[];
   function stillThere(ids,links){
     var note="Please remove cached views and unreachable commits from KryptoProto/photos. I rewrote its history to take out private photos and links. The newest commits from before that are:\n"+ids.join("\n");
     ask(h("h2",{textContent:"Cleared, with one step left"}),h("p",{textContent:"The old copies are out of the site's history. GitHub can still open them for someone who kept an old address, until GitHub Support removes them."}),
       h("p",{},"Copy this message and send it with ",out("https://support.github.com/request","GitHub's support form"),"."),h("textarea",{value:note,readOnly:true,rows:6}),
       links>0&&dim("Also turn off sharing on the old Drive "+(links===1?"folder":"folders")+". That closes the old "+(links===1?"link":"links")+" at once."),
-      h("div",{className:"row"},btn("Copy message",function(){copy(note,"Copied.")},"main"),cancel("Done")));
+      h("div",{className:"row"},btn("Copy message",function(){copy(note,"Copied.")},"main"),btn("Done",function(){before([]); close()},"plain")));
   }
 
   /* clearing the repo's history: only ever after this question */
   function clearHistory(){
-    var kind=function(k){return old.filter(function(x){return !x.indexOf(k)})}, shots=kind("photos/").length/2, links=kind("drive:").length, names=old.filter(function(x){return !x.indexOf("gallery:")}).length;
+    var todo=old.filter(function(x){return !live(x)});
+    if(!todo.length){if(before().length) stillThere(before(),0); else toast("There's nothing to clear."); return}
+    var kind=function(k){return todo.filter(function(x){return !x.indexOf(k)})}, shots=kind("photos/").length/2, links=kind("drive:").length, names=kind("gallery:").length;
     var ok=h("button",{className:"main",textContent:"Clear the history",onclick:async function(){
-      ok.disabled=true; var paths=kind("photos/"), drives=kind("drive:").map(function(x){return x.slice(6)}), ids=old.filter(function(x){return !x.indexOf("gallery:")}).map(function(x){return x.slice(8)});
+      ok.disabled=true; var paths=kind("photos/"), drives=kind("drive:").map(function(x){return x.slice(6)}), ids=kind("gallery:").map(function(x){return x.slice(8)});
       try{
-        var jobs=ids.length?ids:[""], left=[];
+        var jobs=ids.length?ids:[""];
         for(var j=0;j<jobs.length;j++){
           var body={photos:j?[]:paths,gallery:jobs[j],drives:j?[]:drives,state:null}, r;
           do{r=await B.forget(body); body.state=r.state; if(r.state) ok.textContent="Clearing, "+Math.round(100*(j+r.state.at/r.state.total)/jobs.length)+"%"}while(!r.done);
-          if(r.old) left.push(r.old);
+          if(r.old) before(before().concat(r.old));
         }
-        await B.old({clear:old}); old=[]; close(); draw();
-        if(left.length) stillThere(left,links); else toast("Old copies cleared.");
+        await B.old({clear:todo}); old=old.filter(function(x){return todo.indexOf(x)<0}); close(); draw();
+        if(before().length) stillThere(before(),links); else toast("Old copies cleared.");
       }catch(e){ok.disabled=false; ok.textContent="Try again"; toast(e.code==="conflict"?"The site was changed while this ran, so nothing was cleared. Try again.":e.why==="still_used"?"One of these is still on the site, so nothing was cleared.":"That stopped partway. Your site is fine. Try again.")}
     }});
     ask(h("h2",{textContent:"Clear old copies?"}),h("p",{textContent:"This rewrites the public history of the site's code so "+[shots&&plural(shots,"deleted photo"),names&&plural(names,"old gallery listing"),links&&plural(links,"old Drive link")].filter(Boolean).join(", ")+" can't be found there. The site itself doesn't change."}),
