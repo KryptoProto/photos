@@ -154,7 +154,7 @@ dialog .row button{flex:1}
   async function loadFree(){var d=await B.load({}); sha=d.sha; E=JSON.parse(d.events)}
   async function loadPrivate(){var d=await B.list({}); P=d.galleries; R=d.requests; old=d.old; L=d.locks; W=d.wasPublic||[]}
   // Runs before the site is changed, so a note is never missing. If it fails, nothing has changed yet.
-  async function remember(items){if(!items.length) return; items.forEach(function(x){if(old.indexOf(x)<0) old.push(x); if(!x.indexOf("drive:")) W.push(x.slice(6))}); await B.old({add:items})}
+  async function remember(items){if(!items.length) return; items.forEach(function(x){if(old.indexOf(x)<0) old.push(x); if(!x.indexOf("drive:")) W.push(x.slice(6))}); for(var i=0;i<items.length;i+=1000) await B.old({add:items.slice(i,i+1000)})}
   // Whether something noted for clearing is still, or again, on the site.
   function live(x){return E.galleries.some(function(g){return x==="gallery:"+g.id||(!x.indexOf("drive:")&&plain(g.drive||"")===plain(x.slice(6)))||g.photos.some(function(p){return files(p).indexOf(x)>=0})})}
 
@@ -467,7 +467,7 @@ dialog .row button{flex:1}
           do{r=await B.forget(body); body.state=r.state; if(r.state) ok.textContent="Clearing, "+Math.round(100*(j+r.state.at/r.state.total)/jobs.length)+"%"}while(!r.done);
           if(r.old) before(before().concat(r.old));
         }
-        await B.old({clear:todo}); old=old.filter(function(x){return todo.indexOf(x)<0}); close(); draw();
+        for(var i=0;i<todo.length;i+=1000) await B.old({clear:todo.slice(i,i+1000)}); old=old.filter(function(x){return todo.indexOf(x)<0}); close(); draw();
         if(before().length) stillThere(before(),links); else toast("Old copies cleared.");
       }catch(e){ok.disabled=false; ok.textContent="Try again"; toast(e.code==="conflict"?"The site was changed while this ran, so nothing was cleared. Try again.":e.why==="still_used"?"One of these is still on the site, so nothing was cleared.":"That stopped partway. Your site is fine. Try again.")}
     }});
