@@ -2,7 +2,7 @@
 (function(){
   "use strict";
   var GATE="https://page-gate.page-gate.workers.dev", SAVE="https://photos-editor.page-gate.workers.dev", GALLERIES="https://photo-galleries.page-gate.workers.dev";
-  var TABS="https://dashboard.alyxyeen.com/tabs.js";
+  var TABS="https://vibe.alyxyeen.com/tabs.js";
   var token=null, box=null, waiting=null, count=null;
 
   function wait(s){return s<90?"a minute":s<5400?Math.ceil(s/60)+" minutes":Math.ceil(s/3600)+" hours"}
