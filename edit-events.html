@@ -108,6 +108,11 @@ dialog .row button{flex:1}
   function lockOf(id){return L.find(function(l){return l.id===id})}
   // While downloads are off or behind a password, a free gallery's Drive link is kept on the server, not in the public site.
   function linkOf(g,isFree){return isFree&&g.downloads?(lockOf(g.id)||{}).drive||"":g.drive}
+  // Whether a Drive folder's link is, or was, in the public site. Once it was, a password can't protect that folder.
+  function wasOut(link){
+    var plain=function(l){return l.split("?")[0]}, mine=link&&plain(link);
+    return !!mine&&(old.some(function(x){return !x.indexOf("drive:")&&plain(x.slice(6))===mine})||E.galleries.some(function(g){return !g.downloads&&g.drive&&plain(g.drive)===mine}));
+  }
   function drive(link){
     var u; try{u=new URL(link.trim())}catch(e){return ""}
     var m=u.pathname.match(/^\/drive\/(?:mobile\/)?(?:u\/\d+\/)?folders\/([A-Za-z0-9_-]{10,100})\/?$/), key=u.searchParams.get("resourcekey");
@@ -181,42 +186,51 @@ dialog .row button{flex:1}
     var box=h("div",{className:"dl"},toggle("Allow downloads",on,function(b){
       if(!isFree){busy(b,async function(){var n=(await B.save({id:g.id,title:g.title,note:g.note,drive:g.drive,downloads:!on})).gallery; P[P.indexOf(g)]=n; toast(on?"Downloads are off.":"Downloads are on.")}); return}
       if(on) busy(b,function(){return setMode(g,"off")});
-      else if((lockOf(g.id)||{}).password) busy(b,function(){return setMode(g,"password")}); // comes back the safer way
+      else if((lockOf(g.id)||{}).password){if(wasOut(linkOf(g,true))) newPassword(g); else busy(b,function(){return setMode(g,"password")})} // comes back the safer way
       else busy(b,function(){return setMode(g,"open")});
     }));
     if(!on) box.append(dim(isFree?"The download buttons and Drive link are gone from this gallery. Photos on a public page can still be saved or screenshotted.":"The client can open the page but doesn't get the Drive link."));
     else if(!isFree) box.append(h("div",{className:"sub"},dim("Uses this gallery's password.")));
     else box.append(h("div",{className:"sub"},toggle("Needs a password",mode==="password",function(b){
         if(mode==="password") busy(b,function(){return setMode(g,"open")});
-        else if((lockOf(g.id)||{}).password) busy(b,function(){return setMode(g,"password")});
+        else if((lockOf(g.id)||{}).password&&!wasOut(linkOf(g,true))) busy(b,function(){return setMode(g,"password")});
         else newPassword(g);
       }),mode==="password"&&dim("Anyone can look. Downloading, and the Drive link, need the password."),mode==="password"&&h("div",{className:"row"},btn("Change password",function(){newPassword(g)},"plain"))));
     return box;
   }
   async function busy(b,fn){b.disabled=true; try{await fn(); draw()}catch(e){b.disabled=false; toast(trouble(e))}}
-  async function setMode(g,mode,password){
-    var link=linkOf(g,true), wasPublic=!g.downloads&&link;
+  // `moved` is the link to a new folder, for when the old one was public.
+  async function setMode(g,mode,password,moved){
+    var before=linkOf(g,true), wasPublic=!g.downloads&&before, link=moved||before;
     async function lock(){await B.lock({id:g.id,drive:link,mode:mode,password:password||""}); var l=lockOf(g.id), n={id:g.id,drive:link,mode:mode,password:!!(password||(l&&l.password))}; if(l) L[L.indexOf(l)]=n; else L.push(n)}
     if(mode!=="open") await lock();
     if((g.downloads||"open")!==mode) await publish(function(e){var x=e.galleries.find(function(y){return y.id===g.id}); if(mode==="open"){delete x.downloads; x.drive=link}else{x.downloads=mode; x.drive=""}});
     if(mode==="open"){await lock(); await forgetOld("drive:"+link)}
-    else if(wasPublic) await remember(["drive:"+link]);
+    else if(wasPublic) await remember(["drive:"+before]);
     toast(mode==="off"?"Downloads are off. It'll show in a minute or two.":mode==="password"?"Downloads need the password. It'll show in a minute or two.":"Anyone can download. It'll show in a minute or two.");
-    if(wasPublic&&mode!=="open") ask(h("h2",{textContent:"The Drive link was public"}),h("p",{textContent:"It's off the page now, but someone may already have it, and it's still in the site's public history. To be sure, move the photos to a new folder and paste its link under Details."}),
-      h("div",{className:"row"},btn("Clear old copies",clearHistory),cancel("OK")));
+    if(wasPublic&&mode!=="open") ask(h("h2",{textContent:"The Drive link was public"}),h("p",{textContent:"It's off the page now, but someone may already have it, and it's still in the site's public history. "+(moved?"The new folder is safe. ":"")+"To close the old one, turn off sharing on it in Google Drive."}),
+      h("p",{},out(before,"Open the old folder")),h("div",{className:"row"},btn("Clear old copies",clearHistory),cancel("OK")));
   }
   // A link that's public again is no longer something to clear.
   async function forgetOld(x){if(old.indexOf(x)<0) return; old=old.filter(function(y){return y!==x}); await B.old({clear:[x]}).catch(function(){})}
   function newPassword(g){
     var pass=passField("Download password","At least 8 characters. Share it with the people who may download."), save=h("button",{className:"main",textContent:"Save"});
-    var form=h("form",{style:"display:grid;gap:16px"},pass.box,h("div",{className:"row"},save,cancel()));
+    var d=wasOut(linkOf(g,true))?driveField("",MOVE):null;
+    var form=h("form",{style:"display:grid;gap:16px"},d&&d.box,pass.box,h("div",{className:"row"},save,cancel()));
     form.onsubmit=function(e){
-      e.preventDefault(); if(!check(null,pass,true)) return;
-      work(save,"Saving…",async function(){close(); await setMode(g,"password",pass.get()); draw(); showPassword(g,pass.get())});
+      e.preventDefault(); if(d&&!newFolder(d)||!check(d,pass,true)) return;
+      work(save,"Saving…",async function(){close(); await setMode(g,"password",pass.get(),d?drive(d.get()):""); draw(); showPassword(g,pass.get(),!!d)});
     };
-    ask(h("h2",{textContent:"Password for downloads"}),form); pass.input.focus();
+    ask(h("h2",{textContent:"Password for downloads"}),form); (d||pass).input.focus();
   }
-  function showPassword(g,password){ready(g,password,old.some(function(x){return !x.indexOf("drive:")})&&dim("Its Drive link was public before this. To be sure, use a new folder under Details, and clear the old copies."),"Downloads need a password now")}
+  function showPassword(g,password,moved){ready(g,password,moved&&dim("The old Drive folder's link was public. Turn off sharing on that folder in Google Drive, and clear the old copies."),"Downloads need a password now")}
+  var MOVE="The link so far was public, and anyone may have kept it. Move or copy the photos to a new folder and paste its link here.";
+  // Asks for a folder whose link was never public.
+  function newFolder(d){
+    if(!d.get()){d.input.focus(); toast("Add the link to a new Drive folder."); return false}
+    if(!wasOut(drive(d.get()))) return true;
+    d.input.focus(); toast("That folder's link was public. Use a new folder."); return false;
+  }
   function who(g,isFree){
     var a=btn("Free for all",function(){if(!isFree) toFree(g)}), b=btn("Password",function(){if(isFree) toPrivate(g)});
     a.setAttribute("aria-pressed",isFree); b.setAttribute("aria-pressed",!isFree);
@@ -368,15 +382,15 @@ dialog .row button{flex:1}
 
   /* switching between free and private */
   function toPrivate(g){
-    var n=g.photos.length, d=driveField(g.downloads?linkOf(g,true):"",g.drive?"The old link was public, so use a new folder, or turn sharing off on the old one.":""), pass=passField("Password","At least 8 characters."), note=field("Note to the client","","Shown after the right password. Leave it blank for a standard one.","area"), save=h("button",{className:"main",textContent:"Make it private"});
+    var n=g.photos.length, was=linkOf(g,true), out1=wasOut(was), d=driveField(out1?"":was,out1?MOVE:""), pass=passField("Password","At least 8 characters."), note=field("Note to the client","","Shown after the right password. Leave it blank for a standard one.","area"), save=h("button",{className:"main",textContent:"Make it private"});
     var form=h("form",{style:"display:grid;gap:16px"},d.box,pass.box,note.box,h("div",{className:"row"},save,cancel()));
     form.onsubmit=function(e){
-      e.preventDefault(); if(!d.get()){d.input.focus(); toast("Add the Drive folder link."); return} if(!check(d,pass,true)) return;
+      e.preventDefault(); if(!d.get()){d.input.focus(); toast("Add the Drive folder link."); return} if(!check(d,pass,true)||!newFolder(d)) return;
       work(save,"Switching…",async function(){
         var p=(await B.save({title:g.title,note:note.get(),drive:drive(d.get()),password:pass.get()})).gallery;
         var paths=g.photos.map(files).flat();
         try{await publish(function(e){e.galleries=e.galleries.filter(function(x){return x.id!==g.id})},[],paths)}catch(err){await B.remove({id:p.id}).catch(function(){}); throw err}
-        P.unshift(p); await remember(paths.concat("gallery:"+g.id)); await dropLock(g.id); go(p.id);
+        P.unshift(p); await remember(paths.concat("gallery:"+g.id,out1&&!g.downloads?"drive:"+was:[])); await dropLock(g.id); go(p.id);
         ready(p,pass.get(),h("div",{className:"warn",style:"display:grid;gap:10px"},h("p",{textContent:"Its old name, link"+(n?" and photos":"")+" are still in the site's public history."}),h("div",{className:"row"},btn("Clear old copies",function(){clearHistory()}))));
       });
     };
@@ -419,22 +433,33 @@ dialog .row button{flex:1}
     });
   }
 
+  // GitHub keeps commits that were taken out of the history, and opens them for anyone who has the id.
+  function stillThere(ids,links){
+    var note="Please remove cached views and unreachable commits from KryptoProto/photos. I rewrote its history to take out private photos and links. The newest commits from before that are:\n"+ids.join("\n");
+    ask(h("h2",{textContent:"Cleared, with one step left"}),h("p",{textContent:"The old copies are out of the site's history. GitHub can still open them for someone who kept an old address, until GitHub Support removes them."}),
+      h("p",{},"Copy this message and send it with ",out("https://support.github.com/request","GitHub's support form"),"."),h("textarea",{value:note,readOnly:true,rows:6}),
+      links>0&&dim("Also turn off sharing on the old Drive "+(links===1?"folder":"folders")+". That closes the old "+(links===1?"link":"links")+" at once."),
+      h("div",{className:"row"},btn("Copy message",function(){copy(note,"Copied.")},"main"),cancel("Done")));
+  }
+
   /* clearing the repo's history: only ever after this question */
   function clearHistory(){
     var kind=function(k){return old.filter(function(x){return !x.indexOf(k)})}, shots=kind("photos/").length/2, links=kind("drive:").length, names=old.filter(function(x){return !x.indexOf("gallery:")}).length;
     var ok=h("button",{className:"main",textContent:"Clear the history",onclick:async function(){
       ok.disabled=true; var paths=kind("photos/"), drives=kind("drive:").map(function(x){return x.slice(6)}), ids=old.filter(function(x){return !x.indexOf("gallery:")}).map(function(x){return x.slice(8)});
       try{
-        var jobs=ids.length?ids:[""];
+        var jobs=ids.length?ids:[""], left=[];
         for(var j=0;j<jobs.length;j++){
           var body={photos:j?[]:paths,gallery:jobs[j],drives:j?[]:drives,state:null}, r;
           do{r=await B.forget(body); body.state=r.state; if(r.state) ok.textContent="Clearing, "+Math.round(100*(j+r.state.at/r.state.total)/jobs.length)+"%"}while(!r.done);
+          if(r.old) left.push(r.old);
         }
-        await B.old({clear:old}); old=[]; close(); draw(); toast("Old copies cleared.");
+        await B.old({clear:old}); old=[]; close(); draw();
+        if(left.length) stillThere(left,links); else toast("Old copies cleared.");
       }catch(e){ok.disabled=false; ok.textContent="Try again"; toast(e.code==="conflict"?"The site was changed while this ran, so nothing was cleared. Try again.":e.why==="still_used"?"One of these is still on the site, so nothing was cleared.":"That stopped partway. Your site is fine. Try again.")}
     }});
     ask(h("h2",{textContent:"Clear old copies?"}),h("p",{textContent:"This rewrites the public history of the site's code so "+[shots&&plural(shots,"deleted photo"),names&&plural(names,"old gallery listing"),links&&plural(links,"old Drive link")].filter(Boolean).join(", ")+" can't be found there. The site itself doesn't change."}),
-      h("p",{className:"warn",textContent:"It can't be undone. Anyone who already downloaded a copy keeps it, and GitHub may hold an unlisted copy for a while. For something sensitive, also ask GitHub Support to remove it."}),h("div",{className:"row"},ok,cancel("Not now")));
+      h("p",{className:"warn",textContent:"It can't be undone. Anyone who already downloaded a copy keeps it, and GitHub keeps an unlisted copy until its support team removes it. You'll get a message to send them at the end."}),h("div",{className:"row"},ok,cancel("Not now")));
   }
 
   /* uploading */
