@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Event galleries</title>
-<meta name="site-version" content="2026-12-24.1">
+<meta name="site-version" content="2026-12-24.2">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0a0a0b">
 <script src="https://glowup.alyxyeen.com/gate.js?v=2"></script>
@@ -429,7 +429,7 @@ dialog .row button{flex:1}
       var back=h("button",{textContent:"Put it back",onclick:function(){work(back,"Saving…",async function(){await B.settle({photo:r.photo,gallery:r.gallery,action:"restore"}); done(); toast("It's back on the site.")})}});
       var gone=h("button",{className:"main",textContent:"Delete photo",onclick:function(){work(gone,"Deleting…",async function(){await removePhotos(g.id,[p]); await B.settle({photo:r.photo,gallery:r.gallery,action:"deleted"}); done(); after([p],linkOf(g,true),"Deleted from the site")})}});
       function done(){R=R.filter(function(x){return x!==r}); draw()}
-      m.append(h("section",{className:"ask"},h("img",{src:thumb(p).replace(/-s\.(\w+)$/,"-l.$1"),alt:"Photo from "+g.title}),h("div",{},h("h2",{textContent:g.title}),dim("Asked "+new Date(r.at).toLocaleDateString("en-US",{month:"long",day:"numeric"})+(r.state==="again"?". You put this one back before, so it's still showing.":""))),h("div",{className:"row"},back,gone)));
+      m.append(h("section",{className:"ask"},h("img",{src:thumb(p).replace(/-s\.(\w+)$/,"-l.$1"),alt:"Photo from "+g.title}),h("div",{},h("h2",{textContent:g.title}),dim("Asked "+new Date(r.at).toLocaleDateString("en-US",{month:"long",day:"numeric"})+(r.state==="again"?". You put this one back before, so it's still showing.":r.state==="asked"?". Many requests came in that day, so it's still showing.":""))),h("div",{className:"row"},back,gone)));
     });
   }
 
