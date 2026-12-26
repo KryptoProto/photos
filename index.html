@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AlyxYeen Photography</title>
-<meta name="site-version" content="2026-12-24.2">
+<meta name="site-version" content="2026-12-26.1">
 <script>window.SITE_UPDATE={files:["galleries.js","galleries.css","backend.js?v=3","sortable.min.js"]}</script>
 <script>if(window.name!=="portfolio-preview"&&/(^|; )tabs=./.test(document.cookie)){const s=document.createElement("script");s.src="https://vibe.alyxyeen.com/tabs.js";document.head.append(s)}</script>
 <meta name="description" content="Candid photography by AlyxYeen: raves, portraits, landscapes and nature.">
@@ -34,7 +34,12 @@ h1,h2{font-family:var(--title);font-weight:var(--weight);text-transform:var(--ca
 .hero{position:relative;height:100vh;height:100svh;min-height:460px;overflow:hidden;display:flex;align-items:flex-end}
 .slides img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.6s ease}
 .slides img.on{opacity:1}
-@media(min-aspect-ratio:1/1){.slides img.tall{left:auto;right:0;width:auto;max-width:62%;-webkit-mask-image:linear-gradient(to right,transparent,#000 22%);mask-image:linear-gradient(to right,transparent,#000 22%)}}
+.slides img.back{display:none}
+/* on wide screens a tall photo stands in the middle, over a blurred copy of itself */
+@media(min-aspect-ratio:1/1){
+  .slides img.tall{inset:0 auto 0 50%;translate:-50% 0;width:auto;max-width:100%;-webkit-mask-image:linear-gradient(to right,transparent,#000 9%,#000 91%,transparent);mask-image:linear-gradient(to right,transparent,#000 9%,#000 91%,transparent)}
+  .slides img.back{display:block;filter:blur(36px) brightness(.62);scale:1.12}
+}
 .dots{display:flex;align-items:center;margin:14px 0 0 -14px}
 .dots button{background:none;border:0;color:var(--text);cursor:pointer;height:44px;padding:0;display:grid;place-items:center}
 .dots .dot{width:38px}
@@ -232,14 +237,16 @@ site-tabs:has(~body.locked){visibility:hidden}
     function load(i){
       if(slides[i]) return slides[i];
       var ph=list[i], im=new Image(); im.alt=""; show(im,ph,"100vw"); im.style.objectPosition=pos(ph.focus);
-      if(ph.w<ph.h) im.className="tall";
+      if(ph.w<ph.h){
+        im.className="tall"; var b=im.back=new Image(); b.alt=""; b.className="back"; b.loading="lazy"; b.src=src(ph,"s"); b.style.objectPosition=im.style.objectPosition; $("slides").append(b);
+      }
       $("slides").append(im); return slides[i]=im;
     }
     function go(i){
       var im=load(i), t=++ticket; clearTimeout(timer);
       im.decode().catch(function(){}).then(function(){
         if(dead||t!==ticket) return;
-        slides.forEach(function(s){if(s) s.classList.toggle("on",s===im)});
+        slides.forEach(function(s){if(s){s.classList.toggle("on",s===im); if(s.back) s.back.classList.toggle("on",s===im)}});
         dots.forEach(function(d,k){if(k===i) d.setAttribute("aria-current","true"); else d.removeAttribute("aria-current")});
         at=i; if(list.length>1) load((i+1)%list.length); wait();
       });
